@@ -1,6 +1,18 @@
 # Notices and credits
 
-**Local AI Image Studio** — developed by Moni Visual Pro.
+**ImgSea | Local AI Image Studio** — developed by Moni Visual Pro.
+
+## Logo and icons
+
+The ImgSea logo, app icon and favicon (`public/brand/`, `public/icon.png`, `public/favicon.*`) are artwork supplied by the owner, Moni Visual Pro, and are not covered by the MIT licence of the code.
+
+## Multiple Angles LoRA (not bundled)
+
+The 3D camera angle picker writes the prompt format of `fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA` (Apache-2.0). The LoRA file is not included; you download it yourself. The picker uses no 3D library.
+
+## FLUX.2 Multi-Angles LoRA v2 (not bundled)
+
+The camera picker can also write the prompt format of `lovis93/Flux-2-Multi-Angles-LoRA-v2` (licence stated on its page: CreativeML Open RAIL-M). The LoRA file is not included; you download it yourself and must follow its licence and the FLUX.2 base model licence.
 
 ## PhotoCraft
 
@@ -49,3 +61,11 @@ See `licenses/PhotoCraft-LICENSE-MIT.txt`.
 - **polygon-clipping** 0.15.7 (MIT, Copyright (c) 2018 Mike Fogel; contains portions of **martinez** (MIT, Copyright (c) 2016 Alexander Milevski)) does the boolean maths behind Layer > Combine Shapes (unite, subtract, intersect, exclude). Licence text: `node_modules/polygon-clipping/LICENSE.md`.
 - **nspell** 2.1.5 (MIT, Copyright (c) 2015 Titus Wormer, https://github.com/wooorm/nspell) checks spelling in Edit > Check Spelling. Licence: `licenses/nspell-LICENSE.txt`.
 - **dictionary-en** 4.0.0 (MIT AND BSD, en_US Hunspell dictionary derived from SCOWL, https://github.com/wooorm/dictionaries) is the word list for the spell checker. Its `index.aff` and `index.dic` are copied to `src/assets/dict-en/` and loaded only when the checker runs. Licence: `licenses/dictionary-en-LICENSE.txt`.
+
+## Prompt tab (chat)
+
+The Prompt tab talks to a local language model through **llama.cpp** (<https://github.com/ggml-org/llama.cpp>, MIT licence upstream; not verified from the build machine). The app downloads the official release build when you press "Install chat engine"; it is not part of the installer.
+
+The recommended chat models are **Qwen3** and **Qwen3-VL** (Apache-2.0 per the Qwen model pages), downloaded from Hugging Face on request. The prompting skills in `electron/skills/` are original summaries of the vendors' public pages, with the link and the date read inside each file.
+
+Full list: `THIRD_PARTY_LICENSES.md`.

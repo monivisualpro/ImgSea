@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
   "appId": "com.localai.imagestudio",
-  "productName": "Local AI Image Studio",
+  "productName": "ImgSea",
   "directories": {
     "output": "output",
     "buildResources": "build"
@@ -48,7 +48,7 @@
       }
     ],
     "icon": "public/icon.png",
-    "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    "artifactName": "ImgSea-Setup-${version}-${arch}.${ext}"
   },
   "mac": {
     "target": [
@@ -95,11 +95,11 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "Local AI Image Studio"
+    "shortcutName": "ImgSea"
   },
-  "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+  "artifactName": "ImgSea-${version}-${os}-${arch}.${ext}",
   "portable": {
-    "artifactName": "${productName}-Portable-${version}-${arch}.${ext}"
+    "artifactName": "ImgSea-Portable-${version}-${arch}.${ext}"
   },
   "publish": null,
   "asarUnpack": [

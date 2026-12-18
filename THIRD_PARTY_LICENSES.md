@@ -1,6 +1,6 @@
 # Third-party licences
 
-**Local AI Image Studio** is developed by Moni Visual Pro. This file lists the third-party software, fonts, profiles and models the application bundles, downloads or depends on, with their licences. The licence of the application's own code is in `LICENSE`. Credits for the PhotoCraft-derived algorithms are in `NOTICES.md` (full texts in `licenses/`).
+**ImgSea | Local AI Image Studio** is developed by Moni Visual Pro. This file lists the third-party software, fonts, profiles and models the application bundles, downloads or depends on, with their licences. The licence of the application's own code is in `LICENSE`. Credits for the PhotoCraft-derived algorithms are in `NOTICES.md` (full texts in `licenses/`).
 
 How this file was made: the npm table and texts are read from the installed packages (`node_modules`, runtime dependency tree of the packages the app ships). The font, profile and model lists are read from the project files. It is a good-faith inventory, **not legal advice**; regenerate it after you change dependencies. Items I could not verify are marked.
 
@@ -34,6 +34,11 @@ The engine and the models are downloaded from their publishers when you ask for 
 | Item | Licence | Source |
 |---|---|---|
 | stable-diffusion.cpp (image engine) | MIT upstream (**not verified from here**: the licence page could not be fetched; check the repository before redistributing it) | https://github.com/leejet/stable-diffusion.cpp |
+| llama.cpp (chat engine for the Prompt tab) | MIT upstream (**not verified from here**: the repository could not be fetched; check https://github.com/ggml-org/llama.cpp before redistributing it). The app downloads the official release build and never ships it | https://github.com/ggml-org/llama.cpp |
+| Qwen3 4B Instruct 2507 (chat model, GGUF by unsloth) | Apache-2.0 per the Qwen model page (**GGUF repack and file names not verified from here**) | https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 |
+| Qwen3 8B (chat model, GGUF) | Apache-2.0 per the Qwen model page (file names not verified from here) | https://huggingface.co/Qwen/Qwen3-8B |
+| Qwen3-VL 4B Instruct (chat model that reads pictures, GGUF) | Apache-2.0 per the Qwen model page (file names not verified from here) | https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct |
+| Qwen3-VL 8B Instruct (chat model that reads pictures, GGUF) | Apache-2.0 per the Qwen model page (file names not verified from here) | https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct |
 | FLUX.2 [klein] 4B | Apache-2.0 (commercial use allowed) | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B |
 | FLUX.2 [klein] 4B Base | Apache-2.0 (commercial use allowed) | https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B |
 | Qwen-Image Edit 2511 | Apache-2.0 (commercial use allowed) | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
@@ -49,7 +54,7 @@ The engine and the models are downloaded from their publishers when you ask for 
 | U-2-Net and DIS ONNX exports (background removal) | Apache-2.0 | https://github.com/xuebinqin/U-2-Net , https://github.com/xuebinqin/DIS |
 | Real-ESRGAN x4plus and x4plus anime 6B (upscaler) | BSD-3-Clause | https://github.com/xinntao/Real-ESRGAN |
 
-The model licences above are the ones recorded in the app's model list (`electron/imageModels.json`, `electron/vision.cjs`, `electron/upscaler.cjs`). SDXL uses the CreativeML OpenRAIL++-M licence, which carries use restrictions you must pass on if you redistribute the model.
+The model licences above are the ones recorded in the app's model lists (`electron/imageModels.json`, `electron/chatModels.json`, `electron/vision.cjs`, `electron/upscaler.cjs`). SDXL uses the CreativeML OpenRAIL++-M licence, which carries use restrictions you must pass on if you redistribute the model.
 
 ## 3. npm packages the app ships
 
@@ -1197,3 +1202,7 @@ Apache License
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## 7. Bundled skill texts (Prompt tab)
+
+The files in `electron/skills/` are original short summaries written for this project from the vendors' public prompting pages (links and the date each page was read are inside every file). They contain no copied page text. The pages they summarise belong to their publishers: Black Forest Labs, Tongyi-MAI (Alibaba), AIDC-AI, OpenMOSS, Qwen, lodestones. Skills marked "community practice" were not read from a vendor page.

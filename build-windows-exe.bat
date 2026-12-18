@@ -1,11 +1,11 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
-title Local AI Image Studio - build installers
+title ImgSea - Local AI Image Studio - build installers
 where node >nul 2>nul || (echo Node.js 20 or newer is required: https://nodejs.org & pause & exit /b 1)
 
 echo ============================================================
-echo  Building Local AI Image Studio  -  output\windows, output\linux, output\macOS
+echo  Building ImgSea ^| Local AI Image Studio  -  output\windows, output\linux, output\macOS
 echo ============================================================
 call npm install --legacy-peer-deps || (echo npm install failed & pause & exit /b 1)
 call npm run build || (echo Web build failed & pause & exit /b 1)
