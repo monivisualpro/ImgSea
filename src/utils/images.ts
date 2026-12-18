@@ -11,9 +11,20 @@ export function fileToDataUrl(file: Blob): Promise<string> {
   });
 }
 
+/**
+ * Pictures from the app's own studio:// address come from another origin than the page. Without `crossOrigin` the browser
+ * lets us DRAW them but marks the canvas as "tainted", and then toDataURL() fails with "Tainted canvases may not be exported".
+ * The studio:// scheme answers with Access-Control-Allow-Origin, so asking for a CORS load is safe. Data/blob URLs need nothing.
+ */
+export function corsImage(src: string): HTMLImageElement {
+  const img = new Image();
+  if (!/^(data|blob):/i.test(src)) img.crossOrigin = 'anonymous';
+  return img;
+}
+
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image();
+    const img = corsImage(src);
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('That file is not a readable image.'));
     img.src = src;
@@ -77,11 +88,24 @@ export const ASPECTS: { id: string; label: string; w: number; h: number }[] = [
   { id: '16:9', label: 'Wide', w: 16, h: 9 },
   { id: '3:4', label: 'Portrait', w: 3, h: 4 },
   { id: '2:3', label: 'Tall', w: 2, h: 3 },
-  { id: '9:16', label: 'Phone', w: 9, h: 16 },
+  { id: '9:16', label: 'Stories', w: 9, h: 16 },
+  { id: '4:5', label: 'Social', w: 4, h: 5 },
+  { id: '5:4', label: 'Print', w: 5, h: 4 },
+  { id: '21:9', label: 'Cinematic', w: 21, h: 9 },
+  { id: '4:1', label: 'Panoramic', w: 4, h: 1 },
+  { id: '1:4', label: 'Tall banner', w: 1, h: 4 },
+  { id: '8:1', label: 'Wide banner', w: 8, h: 1 },
+  { id: '1:8', label: 'Skyscraper', w: 1, h: 8 },
 ];
 
 export function sizeFor(aspect: { w: number; h: number }, base: number, step = 64): { width: number; height: number } {
+  // same area as a base×base picture; very wide or tall shapes keep their true ratio (long side capped at 2048, short side at least 256)
   const k = base / Math.sqrt(aspect.w * aspect.h);
-  const snap = (v: number) => Math.max(256, Math.min(2048, Math.round((v * k) / step) * step));
-  return { width: snap(aspect.w), height: snap(aspect.h) };
+  let w = aspect.w * k, h = aspect.h * k;
+  const cap = 2048 / Math.max(w, h);
+  if (cap < 1) { w *= cap; h *= cap; }
+  const floor = 256 / Math.min(w, h);
+  if (floor > 1) { w *= floor; h *= floor; }
+  const snap = (v: number) => Math.max(256, Math.min(2048, Math.round(v / step) * step));
+  return { width: snap(w), height: snap(h) };
 }

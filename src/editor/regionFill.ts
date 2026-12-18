@@ -34,9 +34,19 @@ export interface RegionFillInput {
   prompt: string;
   negative?: string;
   strength?: number;
+  /** LoRAs to apply (for example an outpaint LoRA). */
+  loras?: { path: string; multiplier: number }[];
   grow?: number;
   feather?: number;
+  /**
+   * 'mask' (default): masked image-to-image. 'edit': ask an instruction-editing model (FLUX.2 klein, Qwen-Image Edit…) to
+   * extend the picture; it sees the whole picture and the new border together, which blends far better for Expand.
+   */
+  how?: 'mask' | 'edit';
 }
+
+export const EXPAND_EDIT_PROMPT = (user: string) =>
+  `Extend this picture outward. The soft blurred border around it is empty space: replace it with a natural, seamless continuation of the scene, matching the lighting, colours, perspective, depth of field and texture of the existing picture. Keep everything already in the picture exactly as it is. ${user}`.trim();
 export interface RegionPatch { canvas: HTMLCanvasElement; x: number; y: number }
 export type RegionFillResult = { ok: true; patch: RegionPatch } | { ok: false; error: string };
 
@@ -47,12 +57,19 @@ export async function fillRegion(api: StudioApi, model: CatalogModel, o: RegionF
   const { send, paste } = inpaintMasks(o.mask, o.grow ?? 8, o.feather ?? 6);
   const crop = makeCanvas(plan.tw, plan.th), cx = crop.getContext('2d')!;
   cx.imageSmoothingQuality = 'high'; cx.drawImage(o.image, plan.x, plan.y, plan.w, plan.h, 0, 0, plan.tw, plan.th);
-  const params: GenParams = {
+  const edit = o.how === 'edit';
+  const params: GenParams = edit ? {
+    mode: 'edit', prompt, negative: o.negative ?? 'seam, visible edge, border, frame, text, watermark, artifacts, duplicated subject', width: plan.tw, height: plan.th,
+    steps: model.defaults.steps, cfg: model.defaults.cfg, sampler: model.defaults.sampler, seed: -1, count: 1,
+    refImages: [crop.toDataURL('image/png')],
+    ...(o.loras?.length ? { loras: o.loras } : {}),
+  } : {
     mode: 'img2img', prompt, negative: o.negative ?? 'object, person, text, watermark, artifacts', width: plan.tw, height: plan.th,
     steps: model.defaults.steps, cfg: model.defaults.cfg, sampler: model.defaults.sampler, seed: -1, count: 1,
     strength: o.strength ?? 0.6,
     initImage: crop.toDataURL('image/png'),
     maskImage: maskToPng(cropMask(send, plan), plan.tw, plan.th),
+    ...(o.loras?.length ? { loras: o.loras } : {}),
   };
   const r = await api.generate.start({ modelId: model.id, params });
   if (!r.ok || !r.items?.length) return { ok: false, error: r.cancelled ? 'Cancelled.' : r.error || 'The engine did not return a picture.' };

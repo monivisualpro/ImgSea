@@ -6,6 +6,7 @@ import { useStudio } from '../state/StudioContext';
 import { useImageActions } from '../state/useImageActions';
 import { UpscaleDialog } from './UpscaleDialog';
 import { ZoomView } from './ZoomView';
+import { BeforeAfter } from './BeforeAfter';
 import { RegionsDialog } from './RegionsDialog';
 import { makeSeamless, seamlessModel } from '../services/seamlessFix';
 
@@ -15,16 +16,20 @@ interface Props {
   onIndex: (i: number) => void;
   onClose: () => void;
   onChanged?: () => void;
+  /** Prompt tab: adds a button that puts the picture back into the chat. */
+  onAskChat?: (item: GalleryItem) => void;
 }
 
 /** Full-size viewer with the generation details and every action. */
-export const Lightbox: React.FC<Props> = ({ items, index, onIndex, onClose, onChanged }) => {
+export const Lightbox: React.FC<Props> = ({ items, index, onIndex, onClose, onChanged, onAskChat }) => {
   const item = items[index];
   const act = useImageActions();
   const { sendToEditor, models, toast } = useStudio();
   const [tiling, setTiling] = useState(false);
   const [regOpen, setRegOpen] = useState(false);
   const [upOpen, setUpOpen] = useState(false);
+  const [ba, setBa] = useState(false);
+  useEffect(() => { setBa(false); }, [item?.id]);
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
@@ -51,9 +56,13 @@ export const Lightbox: React.FC<Props> = ({ items, index, onIndex, onClose, onCh
   return (
     <div className="fixed inset-0 z-50 bg-black/90 flex" role="dialog" aria-label="Image viewer">
       <div className="flex-1 flex items-center justify-center p-6 relative min-w-0" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+        {ba && item.hasSource ? (
+          <BeforeAfter className="absolute inset-0" before={imageUrl(item.id, 'source')} after={imageUrl(item.id)} resetKey={item.id} />
+        ) : (
         <ZoomView className="absolute inset-0" resetKey={item.id} actualScale={() => { const i = imgRef.current; return i && i.naturalWidth && i.clientWidth ? i.naturalWidth / i.clientWidth : null; }}>
           <img ref={imgRef} src={imageUrl(item.id)} alt={item.prompt} draggable={false} style={{ maxWidth: "calc(100% - 3rem)", maxHeight: "calc(100% - 3rem)" }} className="object-contain rounded-[12px] shadow-2xl" />
         </ZoomView>
+        )}
         {index > 0 && <button onClick={() => onIndex(index - 1)} className="absolute z-20 left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white text-xl" aria-label="Previous">‹</button>}
         {index < items.length - 1 && <button onClick={() => onIndex(index + 1)} className="absolute z-20 right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white text-xl" aria-label="Next">›</button>}
         <button onClick={onClose} className="absolute z-20 top-4 left-4 w-9 h-9 rounded-full bg-black/60 text-white text-lg" aria-label="Close">×</button>
@@ -76,7 +85,8 @@ export const Lightbox: React.FC<Props> = ({ items, index, onIndex, onClose, onCh
           {item.seconds > 0 && <Chip>{item.seconds}s</Chip>}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" size="sm" onClick={() => { act.reuseSettings(item); onClose(); }}>Reuse settings</Button>
+          {onAskChat && <Button variant="primary" size="sm" className="col-span-2" data-testid="ask-chat" onClick={() => { onAskChat(item); onClose(); }}>Ask the chat to change this</Button>}
+          <Button variant={onAskChat ? 'ghost' : 'primary'} size="sm" onClick={() => { act.reuseSettings(item); onClose(); }}>Reuse settings</Button>
           <Button size="sm" onClick={() => { void act.useAsInput(item, 'img2img'); onClose(); }}>Image → Image</Button>
           <Button size="sm" onClick={() => { void act.useAsInput(item, 'edit'); onClose(); }}>Edit this image</Button>
           <Button size="sm" variant={item.design ? 'primary' : 'ghost'} className="col-span-2" onClick={() => { act.openInDesign(item); onClose(); }}>{item.design ? 'Edit text design' : 'Add text (poster / thumbnail)'}</Button>
@@ -91,6 +101,7 @@ export const Lightbox: React.FC<Props> = ({ items, index, onIndex, onClose, onCh
           <Button size="sm" onClick={() => void run(() => act.favorite(item))}>{item.favorite ? '★ Favourite' : '☆ Favourite'}</Button>
           <Button size="sm" onClick={() => void act.exportImage(item)}>Save as…</Button>
           <Button size="sm" onClick={() => act.reveal(item)}>Show in folder</Button>
+          {item.hasSource && <Button size="sm" variant={ba ? 'primary' : 'ghost'} className="col-span-2" data-testid="viewer-ba" aria-pressed={ba} onClick={() => setBa(v => !v)}>Before | After</Button>}
           <Button size="sm" variant="danger" onClick={() => { if (window.confirm('Delete this image from your computer?')) void run(() => act.remove([item]), true); }}>Delete</Button>
         </div>
         <div className="text-[11px] text-faint">{new Date(item.createdAt).toLocaleString()} · {(item.bytes / 1048576).toFixed(1)} MB</div>

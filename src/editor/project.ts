@@ -35,7 +35,7 @@ export function serializeProject(doc: EditorDoc, only?: Set<string>, nameOverrid
   return JSON.stringify(f);
 }
 
-const loadImg = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('A layer image inside the project is damaged.')); i.src = src; });
+const loadImg = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); if (!/^(data|blob):/i.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('A layer image inside the project is damaged.')); i.src = src; });
 
 export async function parseProject(json: string): Promise<EditorDoc> {
   let f: FileDoc;

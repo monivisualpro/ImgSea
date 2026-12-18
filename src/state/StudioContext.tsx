@@ -1,11 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { studio } from '../services/studio';
-import type { AppSettings, CatalogModel, EngineStatus, GalleryItem, GenEvent, GenParams, HardwareInfo, Mode, TransferProgress } from '../types/studio';
+import type { AppSettings, CatalogModel, EngineStatus, GalleryItem, GenEvent, GenParams, HardwareInfo, Mode, TransferProgress, UpdateCheck } from '../types/studio';
 
-export type Page = 'create' | 'design' | 'editor' | 'batch' | 'gallery' | 'models' | 'settings';
+export type Page = 'prompt' | 'create' | 'design' | 'editor' | 'batch' | 'gallery' | 'models' | 'settings';
 export interface GenState { running: boolean; stage: string; step?: number; total?: number; etaSeconds?: number; startedAt?: number; error?: string | null; errorCode?: string; modelId?: string }
-export interface CreatePreset { mode?: Mode; modelId?: string; params?: Partial<GenParams>; initImage?: string; refImages?: string[] }
-export interface DesignPreset { backgroundId?: string; item?: GalleryItem }
+export interface CreatePreset { /** Image to Image sub-mode to open (the Prompt tab uses it for Change an area / Expand). */ kind?: 'restyle' | 'edit' | 'area' | 'expand'; mode?: Mode; modelId?: string; params?: Partial<GenParams>; initImage?: string; refImages?: string[] }
+export interface DesignPreset { backgroundId?: string; item?: GalleryItem; /** Scene description handed over from the Prompt tab. */ brief?: string }
 /** `action` says what the Editor should open after placing the picture: the depth panel (with automatic start), the depth effects, or the cut-out (mask) tool. */
 export interface EditorPreset { item?: GalleryItem; action?: 'depth' | 'depth-effects' | 'mask' }
 export interface Toast { id: number; text: string; kind: 'info' | 'error' | 'ok' }
@@ -26,6 +26,8 @@ interface Ctx {
   editorPreset: EditorPreset | null; sendToEditor: (p: EditorPreset) => void; consumeEditorPreset: () => EditorPreset | null;
   galleryVersion: number;
   toasts: Toast[]; toast: (text: string, kind?: Toast['kind']) => void;
+  /** A newer version found by the start-up check (not skipped), or null. */
+  update: Extract<UpdateCheck, { ok: true }> | null; skipUpdate: (version: string) => void; setUpdate: (u: Extract<UpdateCheck, { ok: true }> | null) => void;
 }
 
 const StudioContext = createContext<Ctx | null>(null);
@@ -51,6 +53,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [editorPreset, setEditorPreset] = useState<EditorPreset | null>(null);
   const [galleryVersion, setGalleryVersion] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [update, setUpdate] = useState<Extract<UpdateCheck, { ok: true }> | null>(null);
+  const skipUpdate = useCallback((version: string) => { setUpdate(null); void studio?.app.skipUpdate(version); }, []);
   const toastId = useRef(0);
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'info') => {
@@ -70,11 +74,13 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     if (!studio) return;
     void (async () => {
-      setSettings(await studio.settings.get());
+      const st = await studio.settings.get();
+      setSettings(st);
+      if (studio.app.autoUpdate) void studio.app.autoUpdate().then(r => { if (r.ok && !r.skipped && r.newer && !r.dismissed) setUpdate(r); }).catch(() => { /* offline: stay quiet */ });
       setHw(await studio.hardware.get());
       await Promise.all([refreshModels(), refreshEngine()]);
     })();
-  }, [refreshModels, refreshEngine]);
+  }, [refreshModels, refreshEngine, toast]);
 
   // live events
   useEffect(() => {
@@ -118,8 +124,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const value = useMemo<Ctx>(() => ({
     desktop: Boolean(studio), page, setPage, createTab, setCreateTab, models, refreshModels, settings, patchSettings, engine, refreshEngine, engineProgress, hw, downloads,
-    gen, lastResults, clearResults: () => setLastResults([]), generate, cancelGeneration, preset, sendToCreate, consumePreset, designPreset, sendToDesign, consumeDesignPreset, editorPreset, sendToEditor, consumeEditorPreset, galleryVersion, toasts, toast,
-  }), [page, createTab, models, refreshModels, settings, patchSettings, engine, refreshEngine, engineProgress, hw, downloads, gen, lastResults, generate, cancelGeneration, preset, sendToCreate, consumePreset, designPreset, sendToDesign, consumeDesignPreset, editorPreset, sendToEditor, consumeEditorPreset, galleryVersion, toasts, toast]);
+    gen, lastResults, clearResults: () => setLastResults([]), generate, cancelGeneration, preset, sendToCreate, consumePreset, designPreset, sendToDesign, consumeDesignPreset, editorPreset, sendToEditor, consumeEditorPreset, galleryVersion, update, setUpdate, skipUpdate, toasts, toast,
+  }), [update, skipUpdate, page, createTab, models, refreshModels, settings, patchSettings, engine, refreshEngine, engineProgress, hw, downloads, gen, lastResults, generate, cancelGeneration, preset, sendToCreate, consumePreset, designPreset, sendToDesign, consumeDesignPreset, editorPreset, sendToEditor, consumeEditorPreset, galleryVersion, toasts, toast]);
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
 };

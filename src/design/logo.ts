@@ -15,7 +15,7 @@ const cache = new Map<string, HTMLImageElement>();
 export const logoImage = (src: string): HTMLImageElement | null => { const i = cache.get(src); return i && i.complete && i.naturalWidth > 0 ? i : null; };
 export function preloadLogo(src: string): Promise<HTMLImageElement> {
   const have = logoImage(src); if (have) return Promise.resolve(have);
-  return new Promise((res, rej) => { const i = new Image(); i.onload = () => { cache.set(src, i); res(i); }; i.onerror = () => rej(new Error('The logo picture could not be read.')); i.src = src; });
+  return new Promise((res, rej) => { const i = new Image(); if (!/^(data|blob):/i.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => { cache.set(src, i); res(i); }; i.onerror = () => rej(new Error('The logo picture could not be read.')); i.src = src; });
 }
 export function drawLogo(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, l: LogoSpec, W: number, H: number) {
   const img = logoImage(l.src); if (!img) return;

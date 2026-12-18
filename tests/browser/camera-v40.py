@@ -1,0 +1,122 @@
+# v40 (batch: checkbox on Plain images): 3D camera angle picker (Multiple Angles LoRA), LoRAs visible in Text to Image, LoRAs in Expand/Change-area, Batch "Edit pictures" (mocked window.studio).
+import os, sys, io, tempfile
+sys.path.insert(0, os.path.dirname(__file__))
+from playwright.sync_api import sync_playwright
+from PIL import Image
+from h import ok, report
+MOCK=open('mock.js').read()
+import base64
+def drop(pg,path):
+    b64=base64.b64encode(open(path,'rb').read()).decode()
+    pg.evaluate("""async(d)=>{const dt=new DataTransfer();const bin=atob(d);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);dt.items.add(new File([arr],'a.png',{type:'image/png'}));document.querySelector('[data-page=create] [tabindex="0"][class*=border-dashed]').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));}""",b64); pg.wait_for_timeout(900)
+d=tempfile.mkdtemp(); P1=os.path.join(d,'a.png'); P2=os.path.join(d,'b.png')
+Image.new('RGB',(300,400),(200,90,40)).save(P1); Image.new('RGB',(500,300),(40,90,200)).save(P2)
+LORA="window.__loras=[{name:'qwen-image-edit-2511-multiple-angles-lora.safetensors',path:'M:\\\\models\\\\loras\\\\qwen-image-edit-2511-multiple-angles-lora.safetensors'},{name:'outpaint-lora.safetensors',path:'M:\\\\models\\\\loras\\\\outpaint-lora.safetensors'}];window.__tasks=['txt2img','img2img','edit'];"
+def boot(p, extra=''):
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1500,'height':950}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script(LORA+extra); pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
+    return b,pg,errs
+with sync_playwright() as p:
+    b,pg,errs=boot(p)
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(900)
+    ok('Text to Image shows the LoRA section without opening Advanced', pg.get_by_test_id('create-loras').is_visible() and pg.get_by_test_id('lora-picker').is_visible() and pg.get_by_test_id('lora-slot').count()==4)
+    ok('no camera picker on Text to Image', pg.get_by_test_id('camera-box').count()==0)
+    pg.get_by_role('tab',name='Image to Image',exact=True).click(); pg.wait_for_timeout(600)
+    drop(pg,P1)
+    ok('Restyle has no camera picker', pg.get_by_test_id('camera-box').count()==0)
+    pg.get_by_role('tab',name='Edit by instruction').click(); pg.wait_for_timeout(500)
+    ok('Edit by instruction shows the 3D camera picker', pg.get_by_test_id('camera-picker').is_visible())
+    cv=pg.get_by_test_id('camera-canvas'); cv.evaluate('e=>e.scrollIntoView({block:"center"})'); pg.wait_for_timeout(300); bb=cv.bounding_box()
+    px=pg.evaluate("()=>{const c=document.querySelector('[data-testid=camera-canvas]');const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height).data;let n=0,s=new Set();for(let i=0;i<d.length;i+=4*37){s.add((d[i]>>4)+'-'+(d[i+1]>>4)+'-'+(d[i+2]>>4));n++}return s.size}")
+    ok('the stage is really drawn (many different colours)', px>25, px)
+    # the picture's own colours (orange) appear on the card
+    orange=pg.evaluate("()=>{const c=document.querySelector('[data-testid=camera-canvas]');const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4){if(d[i]>170&&d[i+1]>60&&d[i+1]<130&&d[i+2]<80)n++}return n}")
+    ok('your picture is shown standing in the scene', orange>500, orange)
+    pg.get_by_test_id('cam-az').select_option('90'); pg.wait_for_timeout(500)
+    v=pg.locator('[data-page=create] textarea').first.input_value()
+    ok('choosing a direction writes the <sks> prompt', v.startswith('<sks> right side view eye-level shot medium shot'), v)
+    ok('and switches the Multiple Angles LoRA on at 0.90', 'on at 0.90' in pg.get_by_test_id('cam-status').inner_text() and 'multiple-angles' in pg.get_by_test_id('lora-select').first.input_value() and pg.get_by_test_id('lora-use').first.is_checked())
+    ok('only that LoRA was switched on (not the other one in the folder)', sum(pg.get_by_test_id('lora-use').nth(i).is_checked() for i in range(4))==1)
+    pg.locator('[data-page=create] textarea').first.fill(pg.locator('[data-page=create] textarea').first.input_value()+'\nkeep the red coat')
+    # drag the camera: left/right changes the direction, up/down the height
+    cv.evaluate('e=>e.scrollIntoView({block:"center"})'); pg.wait_for_timeout(300); bb=cv.bounding_box()
+    cx,cy=bb['x']+bb['width']/2,bb['y']+bb['height']/2
+    pg.mouse.move(bb['x']+40,bb['y']+40); pg.mouse.down(); pg.mouse.move(bb['x']+40+150,bb['y']+40,steps=8); pg.mouse.up(); pg.wait_for_timeout(700)
+    az=pg.get_by_test_id('cam-az').input_value()
+    ok('dragging sideways turns the camera to another direction', az!='90', az)
+    el0=pg.get_by_test_id('cam-el').input_value()
+    pg.mouse.move(bb['x']+40,bb['y']+120); pg.mouse.down(); pg.mouse.move(bb['x']+40,bb['y']+20,steps=8); pg.mouse.up(); pg.wait_for_timeout(700)
+    ok('dragging up raises the camera', int(pg.get_by_test_id('cam-el').input_value())>int(el0), (el0,pg.get_by_test_id('cam-el').input_value()))
+    cv.evaluate('e=>e.dispatchEvent(new WheelEvent("wheel",{deltaY:400,bubbles:true,cancelable:true}))'); pg.wait_for_timeout(600)
+    ok('the wheel moves the camera away (wide shot)', pg.get_by_test_id('cam-dist').input_value()=='wide shot')
+    v=pg.locator('[data-page=create] textarea').first.input_value()
+    ok('the instruction keeps the words you added', 'keep the red coat' in v and v.count('<sks>')==1, v)
+    cv.focus(); pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(500)
+    ok('arrow keys work too', pg.get_by_test_id('cam-az').input_value()!=az)
+    pg.get_by_test_id('cam-flip').check(); pg.wait_for_timeout(300)
+    v2=pg.locator('[data-page=create] textarea').first.input_value()
+    ok('Swap left and right mirrors the written direction', v2!=v and '<sks>' in v2, v2)
+    pg.get_by_test_id('cam-flip').uncheck()
+    pg.evaluate('window.__lastParams=null'); pg.get_by_role('button',name='Edit',exact=False).filter(has_text='Edit').last.click() if False else None
+    gen=pg.locator('[data-page=create] button:has-text("Generate"), [data-page=create] button:has-text("Edit picture"), [data-page=create] button:has-text("Edit now")').first
+    gen.click(timeout=3000); pg.wait_for_timeout(900)
+    prm=pg.evaluate('window.__lastParams')
+    ok('Generate sends mode edit, the <sks> phrase, the picture, and the Multiple Angles LoRA at 0.9', prm and prm.get('mode')=='edit' and '<sks>' in prm['prompt'] and len(prm.get('refImages',[]))==1 and prm.get('loras') and abs(prm['loras'][0]['multiplier']-0.9)<0.01 and 'multiple-angles' in prm['loras'][0]['path'], str(prm)[:300])
+    ok('no script errors', not errs, errs)
+    b.close()
+with sync_playwright() as p:
+    b,pg,errs=boot(p, "window.__loras=[{name:'flux-multi-angles-v2-72poses-comfy.safetensors',path:'M:\\\\models\\\\loras\\\\flux-multi-angles-v2-72poses-comfy.safetensors'},{name:'qwen-image-edit-2511-multiple-angles-lora.safetensors',path:'M:\\\\models\\\\loras\\\\qwen-image-edit-2511-multiple-angles-lora.safetensors'}];")
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(700)
+    pg.get_by_role('tab',name='Image to Image',exact=True).click(); pg.wait_for_timeout(500)
+    drop(pg,P1)
+    pg.get_by_role('tab',name='Edit by instruction').click(); pg.wait_for_timeout(500)
+    ok('a FLUX camera LoRA style can be chosen', pg.get_by_test_id('cam-kind').count()==1)
+    pg.get_by_test_id('cam-kind').select_option('flux2'); pg.wait_for_timeout(400)
+    ok('FLUX style offers its nine heights', pg.get_by_test_id('cam-el').locator('option').count()==9)
+    pg.get_by_test_id('cam-el').select_option('75'); pg.get_by_test_id('cam-dist').select_option('close-up'); pg.wait_for_timeout(500)
+    v=pg.locator('[data-page=create] textarea').first.input_value()
+    ok('the phrase uses the FLUX words (overhead shot)', v.startswith('<sks> front view overhead shot close-up'), v)
+    ok('the FLUX LoRA (not the Qwen one) was switched on', 'flux-multi-angles' in pg.get_by_test_id('lora-select').first.input_value() and sum(pg.get_by_test_id('lora-use').nth(i).is_checked() for i in range(4))==1)
+    pg.get_by_test_id('cam-kind').select_option('qwen'); pg.wait_for_timeout(500)
+    ok('switching to Qwen style snaps the height and rewrites the phrase', pg.get_by_test_id('cam-el').locator('option').count()==4 and 'high-angle shot' in pg.locator('[data-page=create] textarea').first.input_value())
+    ok('no script errors', not errs, errs)
+    b.close()
+with sync_playwright() as p:
+    b,pg,errs=boot(p)   # LoRAs on Expand / Change an area
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(700)
+    pg.get_by_role('tab',name='Image to Image',exact=True).click(); pg.wait_for_timeout(500)
+    drop(pg,P1)
+    pg.get_by_role('tab',name='Expand picture').click(); pg.wait_for_timeout(600)
+    ok('LoRAs are available while expanding a picture', pg.get_by_test_id('lora-picker').is_visible())
+    pg.get_by_test_id('lora-select').first.select_option(label='outpaint-lora'); pg.wait_for_timeout(300)
+    pg.get_by_test_id('lora-use').first.check(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Right',exact=True).click() if pg.get_by_role('button',name='Right',exact=True).count() else None
+    pg.locator('[data-page=create] textarea').first.fill('continue the street and the sky')
+    pg.evaluate('window.__lastParams=null')
+    pg.get_by_role('button',name='Expand picture').last.click(); pg.wait_for_timeout(2500)
+    prm=pg.evaluate('window.__lastParams')
+    ok('Expand sends the chosen LoRA to the engine', bool(prm) and prm.get('loras') and 'outpaint' in prm['loras'][0]['path'], str(prm)[:300])
+    ok('no script errors', not errs, errs)
+    b.close()
+with sync_playwright() as p:
+    b,pg,errs=boot(p)   # Batch: Edit pictures with LoRAs
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(600)
+    pg.get_by_role('tab',name='Batch Prompt',exact=True).click(); pg.wait_for_timeout(900)
+    ok('no separate Edit pictures / edit-by-instruction type in Batch', pg.get_by_role('button',name='Edit pictures').count()==0 and pg.get_by_test_id('batch-frompics').count()==1)
+    pg.get_by_test_id('batch-frompics').check(); pg.wait_for_timeout(400)
+    ok('ticking Start from my pictures (Plain images) shows the picture chooser', pg.get_by_test_id('batch-pictures').is_visible())
+    ok('Start is blocked until pictures are added', 'Add some pictures' in pg.locator('[data-page=batch]').inner_text())
+    pg.get_by_test_id('batch-pictures').set_input_files([P1,P2]); pg.wait_for_timeout(900)
+    ok('two pictures became two cells with their picture shown', pg.get_by_test_id('batch-cell').count()==2 and pg.get_by_test_id('batch-src').count()==2)
+    ok('now an instruction is requested', 'shared instruction' in pg.locator('[data-page=batch]').inner_text())
+    pg.get_by_test_id('batch-shared').fill('make it a snowy night')
+    ok('the LoRA picker is in Batch', pg.get_by_test_id('batch-loras').is_visible())
+    pg.get_by_test_id('batch-loras').get_by_test_id('lora-select').first.select_option(index=1); pg.wait_for_timeout(300); pg.get_by_test_id('batch-loras').get_by_test_id('lora-use').first.check(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Start batch',exact=False).click(); pg.wait_for_timeout(1500)
+    prm=pg.evaluate('window.__lastParams')
+    ok('the first picture is sent as image to image (never edit-by-instruction) with the shared instruction and the LoRA', prm and prm.get('mode')=='img2img' and 'snowy night' in prm['prompt'] and prm.get('initImage') and not prm.get('refImages') and prm.get('loras') and prm['width']%64==0, str(prm)[:300])
+    ok('its shape follows the picture (portrait)', prm and prm['height']>prm['width'], str(prm)[:120])
+    ok('no script errors', not errs, errs)
+    b.close()
+report()

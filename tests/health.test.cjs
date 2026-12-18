@@ -1,0 +1,16 @@
+const assert = require('assert');
+const { evaluate } = require('../electron/health.cjs');
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+const hw = (o = {}) => ({ platform: 'win32', ramGB: 32, gpus: [{ vendor: 'nvidia', name: 'RTX 4070', vramMB: 12288, driver: '551.23' }], ...o });
+const eng = (variant, rec) => ({ installed: { variant, variantLabel: variant, tag: 't1' }, recommended: rec });
+const base = (o = {}) => ({ hw: hw(), image: eng('cuda12', ['cuda12', 'vulkan', 'cpu']), chat: eng('cuda12', ['cuda12', 'vulkan', 'cpu']), disk: [{ label: 'models', path: 'E:\\m', freeBytes: 200 * 1024 ** 3 }], folders: [{ label: 'models', path: 'E:\\m', writable: true }], ...o });
+t('a healthy PC is all ok', () => assert.equal(evaluate(base()).level, 'ok'));
+t('old NVIDIA driver is reported bad with the needed version', () => { const r = evaluate(base({ hw: hw({ gpus: [{ vendor: 'nvidia', name: 'GTX', vramMB: 8192, driver: '472.12' }] }) })); assert.equal(r.level, 'bad'); assert.ok(r.items.find((x) => x.id === 'driver').detail.includes('527.41')); });
+t('no GPU is a warning, not an error', () => assert.equal(evaluate(base({ hw: hw({ gpus: [] }), image: eng('cpu', ['cpu']), chat: eng('cpu', ['cpu']) })).level, 'warn'));
+t('missing image engine is bad and offers the Environment page', () => { const r = evaluate(base({ image: { installed: null, recommended: [] } })); assert.equal(r.level, 'bad'); assert.equal(r.items.find((x) => x.id === 'engine-image').action.kind, 'open-environment'); });
+t('an engine not in the recommended list warns and offers the recommended build', () => { const r = evaluate(base({ image: eng('cpu', ['cuda12', 'vulkan', 'cpu']) })); const e = r.items.find((x) => x.id === 'engine-image'); assert.equal(e.level, 'ok'); const r2 = evaluate(base({ image: eng('metal', ['cuda12', 'cpu']) })); assert.equal(r2.items.find((x) => x.id === 'engine-image').level, 'warn'); assert.equal(r2.items.find((x) => x.id === 'engine-image').action.variant, 'cuda12'); });
+t('low disk space', () => { assert.equal(evaluate(base({ disk: [{ label: 'models', path: 'C:\\', freeBytes: 3 * 1024 ** 3 }] })).level, 'bad'); assert.equal(evaluate(base({ disk: [{ label: 'models', path: 'C:\\', freeBytes: 10 * 1024 ** 3 }] })).level, 'warn'); });
+t('an unwritable folder is bad', () => assert.equal(evaluate(base({ folders: [{ label: 'models', path: 'X:\\', writable: false }] })).level, 'bad'));
+t('your own engine file is not judged', () => assert.equal(evaluate(base({ image: { installed: null, recommended: [] }, customEngine: true })).level, 'ok'));
+t('unknown free space is skipped', () => assert.equal(evaluate(base({ disk: [{ label: 'models', path: 'E:', freeBytes: null }] })).level, 'ok'));
+console.log(n + ' passed');

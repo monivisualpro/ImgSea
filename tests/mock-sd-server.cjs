@@ -49,6 +49,7 @@ const server = http.createServer((req, res) => {
     const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => {
       let body; try { body = JSON.parse(Buffer.concat(chunks).toString()); } catch { return send(res, 400, { error: 'invalid json' }); }
       if (dump) fs.writeFileSync(dump, JSON.stringify(body));
+      if (process.env.MOCK_LORA_TAGS_ONLY && body.lora) return send(res, 400, { error: 'invalid generation parameters' });
       if (typeof body.prompt !== 'string' || !body.width || !body.height) return send(res, 400, { error: 'invalid parameters' });
       const id = `job_${++counter}`; const job = { id, kind: 'img_gen', status: 'queued', created: Date.now(), queue_position: 0, result: null, error: null };
       jobs.set(id, job); runJob(job, body); send(res, 202, { id, kind: 'img_gen', status: 'queued', poll_url: `/sdcpp/v1/jobs/${id}` });

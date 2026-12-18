@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1600,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
     E=lambda js: pg.evaluate("()=>{const e=window.__editor;const d=e.doc;return "+js+"}")
     run=lambda i: (pg.evaluate("(i)=>window.__registry.run(i)", i), pg.wait_for_timeout(900))
     pg.evaluate("async()=>{const e=window.__editor;await e.doc.addText('Hello',{size:14,x:0.1,y:0.4,w:0.8,align:'left'});e.doc.commit('t');e.selectLayers([e.doc.layers[e.doc.layers.length-1].id],'replace');e.emit()}"); pg.wait_for_timeout(1000)

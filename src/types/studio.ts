@@ -1,3 +1,4 @@
+import type { ChatApi } from './chat';
 import type { DesignMeta } from '../design/types';
 
 export type Task = 'txt2img' | 'img2img' | 'edit';
@@ -12,7 +13,7 @@ export type VaeMode = 'auto' | 'tiled' | 'full';
 export interface ModelPreset { id: string; label: string; steps: number; cfg: number; sampler: string; scheduler?: string; hires: { scale: number; denoise: number; steps: number; upscaler: string } | null; note: string }
 
 export interface CatalogModel {
-  id: string; name: string; tagline: string; vendor: string; family: string; custom?: boolean;
+  id: string; name: string; tagline: string; vendor: string; family: string; custom?: boolean; adopted?: boolean;
   tasks: Task[];
   maxRefs?: number;
   license: { name: string; commercial: boolean; url?: string; source?: string; summary?: string; conditions?: string[] };
@@ -36,6 +37,8 @@ export interface InspectResult {
   options: Record<string, ComponentInfo>;
   plan: { files: { component: string; path: string; size: number; repo: string }[]; totalBytes: number; totalGB: number } | null;
   planError: { message: string; code?: string; available: string[] } | null;
+  /** Files another installed model already has: reused, not downloaded again. */
+  reuse?: { bytes: number; files: string[] };
   problems: { repo: string; code: string; message: string }[];
 }
 
@@ -60,16 +63,18 @@ export interface EngineStatus {
 }
 
 export interface AppSettings {
-  modelsPath: string; outputsPath: string; downloadLimitBps: number; memoryMode: 'auto' | 'low' | 'high';
+  workspacePath?: string; modelsPath: string; outputsPath: string; downloadLimitBps: number; memoryMode: 'auto' | 'low' | 'high';
   idleMinutes: number; engineChannel: 'tested' | 'latest'; customServerPath: string; customModels: unknown[];
-  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean;
+  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; dismissedUpdateVersion?: string;
+  chatModels: { id: string; name: string; file: string; mmproj: string }[]; skillsFolders: string[]; hiddenSkills: string[]; chatSessionsPath: string; chatAutoGenerate: 'ask' | 'auto'; chatMemory: 'one' | 'both';
+  chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
 }
 
 export interface GalleryItem {
   id: string; createdAt: string; favorite: boolean; bytes: number;
   prompt: string; negative: string; modelId: string; modelName: string; mode: Mode;
   width: number; height: number; seed: number; steps: number; cfg: number; sampler: string;
-  strength: number | null; refCount: number; seconds: number;
+  strength: number | null; refCount: number; seconds: number; /** a copy of the picture this one was edited from is stored (Before | After) */ hasSource?: boolean;
   /** Present on composed posters/thumbnails: the editable text layers. */
   design?: DesignMeta;
   /** Present on upscaled images. */
@@ -96,6 +101,7 @@ export interface StudioApi {
   isDesktop: boolean;
   app: {
     info(): Promise<{ version: string; platform: string; arch: string; userData: string; modelsPath: string; outputsPath: string; testedEngine: string }>;
+    checkUpdate(): Promise<UpdateCheck>; autoUpdate(): Promise<UpdateCheck | { ok: true; skipped: true }>; skipUpdate(version: string): Promise<{ ok: boolean }>;
     openExternal(url: string): Promise<boolean>; reveal(p: string): Promise<boolean>; selectFolder(): Promise<string | null>;
     selectImages(): Promise<{ name: string; dataUrl: string; params: string | null }[]>; selectModelFile(kind: string): Promise<string | null>;
   };
@@ -106,14 +112,31 @@ export interface StudioApi {
     status(): Promise<EngineStatus>; install(o?: { variant?: string; channel?: string }): Promise<Result & { variant?: string; tag?: string }>;
     pause(): Promise<boolean>; remove(): Promise<boolean>; checkUpdate(): Promise<{ latest: string | null; installed: string | null; tested: string; updateAvailable: boolean }>;
     devices(): Promise<{ backend: string; name: string }[]>; onProgress(cb: (p: TransferProgress & { type: string }) => void): () => void;
+    versions(which: 'image' | 'chat'): Promise<{ which: string; root: string; versions: EngineBuild[] }>;
+    activate(o: { which: 'image' | 'chat'; dir: string }): Promise<Result>; removeVersion(o: { which: 'image' | 'chat'; dir: string }): Promise<Result>;
   };
+  workspace: {
+    info(): Promise<WorkspaceInfo>; preview(dir: string): Promise<{ ok: boolean; error?: string; parts?: WorkspacePart[]; freeBytes?: number | null }>;
+    apply(o: { dir: string; copy: boolean }): Promise<{ ok: boolean; error?: string; info?: WorkspaceInfo }>; clear(): Promise<{ ok: boolean; error?: string; info?: WorkspaceInfo }>;
+    onProgress(cb: (p: { index: number; total: number; key: string; label: string }) => void): () => void;
+  };
+  health: { check(): Promise<HealthReport> };
   server: { status(): Promise<{ state: string; modelId: string | null; busy: boolean }>; diagnostics(): Promise<ServerDiagnostics>; unload(): Promise<unknown>; onEvent(cb: (e: { type: string; state: string; modelId: string | null; message?: string; reason?: string }) => void): () => void };
   models: {
     list(): Promise<CatalogModel[]>; inspect(o: { modelId: string; choices?: Choices }): Promise<InspectResult>;
     download(o: { modelId: string; choices?: Choices }): Promise<Result>; pause(id: string): Promise<boolean>; remove(id: string): Promise<boolean>;
     addCustom(o: { name: string; files: Record<string, string>; steps?: number; cfg?: number }): Promise<{ ok: boolean; id: string }>;
-    removeCustom(id: string): Promise<boolean>; disk(): Promise<{ bytes: number; path: string }>; onProgress(cb: (p: TransferProgress) => void): () => void;
+    removeCustom(id: string): Promise<boolean>; updateCustom(o: { id: string; edit: boolean; maxRefs?: number }): Promise<{ ok: boolean }>; disk(): Promise<{ bytes: number; path: string }>;
+    linkLookup(url: string): Promise<LinkLookup>; linkAdd(o: LinkAddRequest): Promise<{ ok: boolean; id?: string; error?: string }>; linkBuild(o: BuildFromPartsRequest): Promise<{ ok: boolean; id?: string; error?: string }>;
+    catalogProblems(): Promise<{ folder: string; rejected: { file: string; id?: string; problems: string[] }[] }>; openCatalogFolder(): Promise<string>;
+    importLora(file: string): Promise<{ ok: boolean; path?: string; reused?: boolean; error?: string }>; listLoras(): Promise<{ name: string; path: string }[]>; openLorasFolder(): Promise<string>;
+    importFiles(o: { name: string; files: Record<string, string>; mode: 'copy' | 'move' | 'link'; steps?: number; cfg?: number; edit?: boolean; maxRefs?: number }): Promise<{ ok: boolean; id?: string; copiedBytes?: number; reusedBytes?: number; movedFrom?: string[]; error?: string }>; importCancel(): Promise<boolean>; onImportProgress(cb: (p: { part: string; name: string; done: number; total: number }) => void): () => void;
+    adoptAuto(): Promise<{ ok: boolean; scanned?: number; adopted?: { id: string; name: string }[]; error?: string }>;
+    adoptPreview(o: { folder?: string }): Promise<{ ok: boolean; scanned?: number; folders?: string[]; unfinished?: string[]; found?: { id: string; name: string; files: string[] }[]; error?: string }>;
+    adoptApply(o: { folder?: string; ids?: string[] }): Promise<{ ok: boolean; adopted?: { id: string; name: string }[]; error?: string }>;
+    layoutState(): Promise<{ pending: number; savedBytes: number; movedBytes: number; models: number; canUndo: boolean }>; layoutApply(): Promise<{ ok: boolean; done?: number; total?: number; savedBytes?: number; error?: string }>; layoutUndo(): Promise<{ ok: boolean; restored?: number; error?: string }>; onLayoutProgress(cb: (p: { done: number; total: number; id: string; rel: string }) => void): () => void; onProgress(cb: (p: TransferProgress) => void): () => void;
   };
+  chat: ChatApi;
   generate: { start(o: { modelId: string; params: GenParams }): Promise<Result & { items?: GalleryItem[] }>; cancel(): Promise<boolean>; onEvent(cb: (e: GenEvent) => void): () => void };
   gallery: {
     list(q?: { offset?: number; limit?: number; query?: string; modelId?: string; favorites?: boolean }): Promise<{ total: number; items: GalleryItem[] }>;
@@ -170,3 +193,23 @@ export interface UserFontFile { file: string; family: string; mime: string; data
 declare global { interface Window { studio?: StudioApi } }
 
 export interface ServerDiagnostics { state: string; busy: boolean; backend: 'cuda' | 'vulkan' | 'metal' | 'cpu' | 'unknown'; device: string; progress: { step: number; total: number; secPerIt: number } | null; tail: string; phase?: string; phaseSeconds?: number }
+
+export interface EngineBuild { variant: string; tag: string; label: string; dir: string; usable: boolean; active: boolean; modified: string }
+export interface WorkspacePart { key: string; label: string; from: string; to: string; bytes: number }
+export interface WorkspaceInfo { workspacePath: string; items: { key: string; label: string; path: string; from: 'setting' | 'workspace' | 'default'; exists: boolean }[]; freeBytes: number | null }
+export interface HealthItem { id: string; level: 'ok' | 'warn' | 'bad'; title: string; detail: string; action?: { kind: 'open-environment' | 'install-variant'; which?: 'image' | 'chat'; variant?: string } }
+export interface HealthReport { level: 'ok' | 'warn' | 'bad'; items: HealthItem[] }
+
+export type LinkPart = 'model' | 'diffusion' | 'vae' | 'llm' | 'llm_vision' | 'clip_l' | 'clip_g' | 't5xxl' | 'tokenizer' | 'lora' | 'skip';
+export interface LinkFile { path: string; size: number; url?: string; part: LinkPart }
+export type LinkLookup = { ok: true; source: 'huggingface' | 'github' | 'web'; title: string; page: string; repo?: string; note?: string; files: LinkFile[] } | { ok: false; error: string };
+export interface UpdateAsset { url: string; fileName: string; sizeBytes: number; arch: string; format: string; sha256: string; checksumStatus: 'verified' | 'manual' | 'unavailable' }
+export type UpdateCheck =
+  | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null }
+  | { ok: false; code: string; error: string };
+export interface BuildFromPartsRequest {
+  name: string; page?: string; vendor?: string; blurb?: string; edit?: boolean; maxRefs?: number; steps?: number | string; cfg?: number | string; tags?: string[];
+  license: { name?: string; url?: string; commercial: boolean | null };
+  parts: { part: LinkPart; source: string; repo?: string; choices: { path: string; size: number; url?: string }[]; defaultIndex?: number }[];
+}
+export interface LinkAddRequest { name: string; source: string; page: string; repo?: string; files: LinkFile[]; edit?: boolean; maxRefs?: number }

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { extractList, askedCount, extractCard } from '../src/services/chat/card.ts';
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+const block = (lines, close = true) => 'Here you go.\n```prompt-list\n' + lines.join('\n') + (close ? '\n```' : '');
+t('parses a numbered list and keeps the sentence before it', () => { const r = extractList(block(['1. a red fox', '2. a blue owl', '3) "a green frog"'])); assert.deepEqual(r.list, ['a red fox', 'a blue owl', 'a green frog']); assert.equal(r.text, 'Here you go.'); assert.equal(r.open, false); assert.equal(r.start, 1); });
+t('keeps the first number when continuing a list', () => { const r = extractList(block(['101. one', '102. two'])); assert.equal(r.start, 101); assert.equal(r.list.length, 2); });
+t('handles 300 prompts in one block', () => { const lines = Array.from({ length: 300 }, (_, i) => `${i + 1}. prompt number ${i + 1}`); const r = extractList(block(lines)); assert.equal(r.list.length, 300); assert.equal(r.list[299], 'prompt number 300'); });
+t('a cut-off answer drops the unfinished last line and says it is open', () => { const r = extractList(block(['1. one', '2. two', '3. thr'], false)); assert.equal(r.open, true); assert.deepEqual(r.list, ['one', 'two']); });
+t('no list block means no list, text unchanged', () => { const r = extractList('Just chatting.'); assert.equal(r.list.length, 0); assert.equal(r.text, 'Just chatting.'); });
+t('a prompt card in the same answer still works', () => { const r = extractList('Hi\n```prompt-card\n{"title":"t","prompt":"p","negative":"","target":"create"}\n```'); assert.equal(r.list.length, 0); assert.ok(extractCard(r.text).card); });
+t('think tags and bullets are handled', () => { const r = extractList('<think>x</think>' + block(['- first', '* second'])); assert.deepEqual(r.list, ['first', 'second']); });
+t('asked count reads "120 prompts", "100+ ideas" and ignores small numbers', () => { assert.equal(askedCount('write 120 prompts about cats'), 120); assert.equal(askedCount('give me 100+ different ideas'), 100); assert.equal(askedCount('make 3 prompts'), 0); assert.equal(askedCount('a 2000 prompts job'), 1000); assert.equal(askedCount('hello'), 0); });
+console.log(n + ' passed');

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { instructionFor, picturesBlocker, dropPictureRows } from '../src/batch/pictures.ts';
+let n = 0; const t = (_n, f) => { f(); n++; };
+const row = (prompt, status = 'pending', extra = {}) => ({ id: Math.random() + '', prompt, status, ...extra });
+t('shared instruction is used when the picture has none', () => assert.equal(instructionFor(row(''), 'make it night'), 'make it night'));
+t('own instruction wins', () => assert.equal(instructionFor(row('add snow'), 'make it night'), 'add snow'));
+t('start and end text wrap it', () => assert.equal(instructionFor(row(''), 'make it night', ' cinematic ', '8k'), 'cinematic, make it night, 8k'));
+t('blocker: empty list', () => assert.equal(picturesBlocker([], '', () => true), 'Add some pictures first.'));
+t('blocker: no instruction anywhere', () => assert.match(picturesBlocker([row('')], '', () => true), /shared instruction/));
+t('blocker: own instruction is enough', () => assert.equal(picturesBlocker([row('x')], '', () => true), ''));
+t('blocker: lost picture', () => assert.match(picturesBlocker([row('x')], 'y', () => false), /no longer loaded/));
+t('blocker: finished rows are ignored', () => assert.equal(picturesBlocker([row('', 'done')], '', () => false), ''));
+t('rows with a picture are dropped after restart', () => assert.deepEqual(dropPictureRows([row('a', 'pending', { src: true }), row('b')]).map(r => r.prompt), ['b']));
+console.log(`batchpictures: ${n} passed`);

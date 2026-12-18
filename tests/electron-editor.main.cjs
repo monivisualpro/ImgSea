@@ -63,7 +63,7 @@ async function run() {
     check('protocol refuses anything outside the catalog', proto.bad === 404 && proto.bad2 === 404);
 
     // 4. the Editor with the real AI worker
-    await js(`[...document.querySelectorAll('[role=tab]')].find((x) => (x.getAttribute('aria-label') || x.textContent).includes('AI Editor')).click(); 0`);
+    await js(`[...document.querySelectorAll('[role=tab]')].find((x) => (x.getAttribute('aria-label') || x.textContent).trim() === 'Edit').click(); 0`);
     check('Editor page opens', await wait(`!!document.querySelector('[data-testid=editor-canvas]') && !!window.__editor`, 8000));
     const img = process.env.EDITOR_TEST_IMAGE;
     if (img) {

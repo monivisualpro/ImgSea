@@ -5,7 +5,7 @@ import { Button, Card, Chip, Field, ProgressBar, inputCls, cx } from '../compone
 import { ImageInput, type InputImage } from '../components/ImageInput';
 import { useUpscalers } from '../state/useUpscalers';
 import { GenDiagnostics } from '../components/GenDiagnostics';
-import { ASPECTS, limitSize, loadImage, sizeFor, urlToDataUrl } from '../utils/images';
+import { ASPECTS, imageSize, limitSize, loadImage, sizeFor, urlToDataUrl } from '../utils/images';
 import { formatDuration } from '../utils/format';
 import { FORMATS, bestGenSize, getFormat } from '../design/formats';
 import { DESIGN_STYLES, TEXT_STYLES } from '../design/styles';
@@ -13,9 +13,14 @@ import { buildDesignPrompt } from '../design/prompt';
 import { renderToCanvas } from '../design/render';
 import { allFonts } from '../design/fonts';
 import { applyKitToDoc, loadKit } from '../services/brandKit';
+import { SideResizer, useSideWidth } from '../components/SideResizer';
+import { instructionFor, picturesBlocker, dropPictureRows } from '../batch/pictures';
+import { LoraPicker } from '../components/LoraPicker';
+import { fileToDataUrl, fitToSize, matchAspect } from '../utils/images';
 import { parseBatchText, rowId, slug, type BatchKind, type BatchRow } from '../batch/parse';
 import { POSTER_LAYOUTS, buildPosterDoc, type PosterLayout } from '../batch/poster';
 import { Lightbox } from '../components/Lightbox';
+import { ChatPromptWriter } from '../components/chat/ChatPromptWriter';
 import { caption, cellWidth, DEFAULT_GRID_SIZE, filterRows, previewList, type GridFilter } from '../batch/grid';
 import type { DesignMeta } from '../design/types';
 import type { CatalogModel, GalleryItem, GenParams } from '../types/studio';
@@ -29,7 +34,7 @@ interface Saved { kind: BatchKind; rows: BatchRow[]; runName: string }
 const load = (): Saved => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as Saved | null;
-    if (s && Array.isArray(s.rows)) return { ...s, rows: s.rows.map(r => (r.status === 'running' ? { ...r, status: 'pending' as const } : r)) };
+    if (s && Array.isArray(s.rows)) return { ...s, rows: dropPictureRows(s.rows).map(r => (r.status === 'running' ? { ...r, status: 'pending' as const } : r)) };
   } catch { /* none saved */ }
   return { kind: 'images', rows: [], runName: '' };
 };
@@ -42,6 +47,7 @@ export const BatchPage: React.FC = () => {
   const saved = useMemo(load, []);
   const [kind, setKind] = useState<BatchKind>(saved.kind);
   const [rows, setRows] = useState<BatchRow[]>(saved.rows);
+  const [writerOpen, setWriterOpen] = useState(false);
   const [runName, setRunName] = useState(saved.runName);
   const [paste, setPaste] = useState('');
   const [gridSize, setGridSize] = useState<number>(() => { try { const raw = localStorage.getItem('studio.batch.grid'), n = raw === null || raw === '' ? NaN : Number(raw); return Number.isInteger(n) && n >= 0 && n <= 4 ? n : DEFAULT_GRID_SIZE; } catch { return DEFAULT_GRID_SIZE; } });
@@ -60,6 +66,7 @@ export const BatchPage: React.FC = () => {
   const installed = useMemo(() => models.filter(m => m.state === 'installed'), [models]);
   const [modelId, setModelId] = useState('');
   const model: CatalogModel | undefined = models.find(m => m.id === modelId);
+  const side = useSideWidth('side-w-batch', 410);
   const canEdit = Boolean(model && model.tasks.includes('edit'));
   useEffect(() => {
     if (model && model.state === 'installed') return;
@@ -87,8 +94,22 @@ export const BatchPage: React.FC = () => {
   const [upScale, setUpScale] = useState(2);
   const upInstalled = upApi.models.filter(m => m.state === 'installed');
   const upModelId = upInstalled.find(m => m.id === upModel)?.id || upInstalled[0]?.id || '';
-  const brandKit = useMemo(() => loadKit(), [useBrand]);   // re-read when the box is ticked, so changes made in Thumbnail Creator are picked up
+  const brandKit = useMemo(() => loadKit(), [useBrand]);   // re-read when the box is ticked, so changes made in Thumbnail Designer are picked up
   const [chars, setChars] = useState<InputImage[]>([]);
+  // 'Start from my pictures' batch (image to image): the pictures live in memory only (a row has `src: true`), one shared instruction, a strength
+  const pics = useRef(new Map<string, string>());
+  const [shared, setShared] = useState('');
+  const [pStrength, setPStrength] = useState(0.6);
+  const [loras, setLoras] = useState<{ path: string; multiplier: number }[]>([]);
+  const addPictures = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    const added: BatchRow[] = [];
+    for (const f of Array.from(files)) {
+      if (!/^image\//.test(f.type)) continue;
+      try { const url = await limitSize(await fileToDataUrl(f), 2048); const id = rowId(); pics.current.set(id, url); added.push({ id, prompt: '', status: 'pending', src: true, name: f.name }); } catch { toast(`Could not read ${f.name}.`, 'error'); }
+    }
+    if (added.length) { addRows(added); setFileInfo(`${added.length} picture${added.length > 1 ? 's' : ''} added`); } else toast('No pictures found. Choose PNG, JPG or WebP files.', 'info');
+  };
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ kind, rows, runName } satisfies Saved)); } catch { /* storage full or unavailable */ } }, [kind, rows, runName]);
 
@@ -125,7 +146,7 @@ export const BatchPage: React.FC = () => {
   const setGrid = (n: number) => { setGridSize(n); try { localStorage.setItem('studio.batch.grid', String(n)); } catch { /* storage blocked */ } };
   const pending = rows.filter(r => r.status === 'pending' || r.status === 'error').length;
   const doneCount = rows.filter(r => r.status === 'done').length;
-  const blocker = !studio ? 'Open the desktop app to generate.' : !installed.length ? 'Download a model first.' : !model ? 'Choose a model.' : !engineReady ? 'Install the image engine in Models ▸ Environment.' : !rows.length ? 'Add some prompts.' : upOn && !upModelId ? 'Upscaling is switched on but no upscaler is installed. Download one in Models, or switch it off.' : upOn && !upApi.engineReady ? 'Upscaling needs the image engine (Models ▸ Environment).' : !pending ? 'Everything is done.' : '';
+  const blocker = !studio ? 'Open the desktop app to generate.' : !installed.length ? 'Download a model first.' : !model ? 'Choose a model.' : !engineReady ? 'Install the image engine in Models ▸ Environment.' : kind === 'pictures' && !model.tasks.includes('img2img') ? 'This model cannot do image to image. Choose another model.' : !rows.length ? (kind === 'pictures' ? 'Add some pictures first.' : 'Add some prompts.') : upOn && !upModelId ? 'Upscaling is switched on but no upscaler is installed. Download one in Models, or switch it off.' : upOn && !upApi.engineReady ? 'Upscaling needs the image engine (Models ▸ Environment).' : !pending ? 'Everything is done.' : kind === 'pictures' ? picturesBlocker(rows, shared, k => pics.current.has(rows[k]?.id)) : '';
 
   useEffect(() => {
     if (!running) return;
@@ -155,8 +176,17 @@ export const BatchPage: React.FC = () => {
       if (row.status === 'done' || row.status === 'skipped') continue;
       patchRow(row.id, { status: 'running', error: undefined });
       try {
-        const description = [prefix.trim(), row.prompt.trim(), suffix.trim()].filter(Boolean).join(', ');
+        const description = kind === 'pictures' ? instructionFor(row, shared, prefix, suffix) : [prefix.trim(), row.prompt.trim(), suffix.trim()].filter(Boolean).join(', ');
         const params: GenParams = { mode: 'txt2img', prompt: description, negative: '', width: size.width, height: size.height, steps: model.defaults.steps, cfg: model.defaults.cfg, sampler: model.defaults.sampler, seed: -1, count: kind === 'posters' ? 1 : count };
+        if (loras.length) params.loras = loras;
+        if (kind === 'pictures') {
+          const srcUrl = pics.current.get(row.id);
+          if (!srcUrl) throw new Error('This picture is no longer loaded. Remove it and add it again.');
+          const dim = await imageSize(srcUrl);
+          const sz = matchAspect(dim.width, dim.height, base);
+          params.width = sz.width; params.height = sz.height;
+          params.mode = 'img2img'; params.strength = pStrength; params.initImage = await fitToSize(srcUrl, sz.width, sz.height, 'cover');
+        }
         let doc = null as ReturnType<typeof buildPosterDoc> | null;
         if (kind === 'posters') {
           doc = buildPosterDoc(tpl, row.title || '', row.subtitle || '');
@@ -191,7 +221,7 @@ export const BatchPage: React.FC = () => {
         }
         let firstPath = '';
         for (let k = 0; k < finalItems.length; k++) {
-          const label = slug(kind === 'posters' ? row.title || row.prompt : row.prompt) + (finalItems.length > 1 ? `-${String.fromCharCode(97 + k)}` : '');
+          const label = slug(kind === 'posters' ? row.title || row.prompt : kind === 'pictures' ? (row.name || '').replace(/\.[^.]+$/, '') || row.prompt : row.prompt) + (finalItems.length > 1 ? `-${String.fromCharCode(97 + k)}` : '');
           const ex = await studio.batch.exportItem({ runName: name, index: i + 1, label, itemId: finalItems[k].id });
           if (ex.ok && ex.path) { if (!firstPath) firstPath = ex.path; dir = ex.dir || dir; }
         }
@@ -210,7 +240,7 @@ export const BatchPage: React.FC = () => {
   };
 
   const pause = () => { stop.current = true; void studio?.generate.cancel(); void studio?.upscale.cancel(); };
-  const clearAll = () => { if (window.confirm('Remove all prompts from the list? (Images already made stay in your gallery.)')) { setRows([]); setSummary(null); setRunName(''); setFileInfo(''); } };
+  const clearAll = () => { if (window.confirm('Remove all prompts from the list? (Images already made stay in your gallery.)')) { setRows([]); pics.current.clear(); setSummary(null); setRunName(''); setFileInfo(''); } };
   const resetStatuses = () => setRows(r => r.map(x => ({ ...x, status: 'pending' as const, error: undefined, itemId: undefined, file: undefined })));
 
   const etaMin = running && runDone > 0 && pending > 0 ? Math.max(1, Math.round(((elapsed / runDone) * pending) / 60)) : 0;
@@ -222,18 +252,34 @@ export const BatchPage: React.FC = () => {
   return (
     <div className="h-full flex min-h-0">
       {/* ------------------------------- controls ------------------------------- */}
-      <div className="w-[410px] shrink-0 border-r border-line/70 flex flex-col min-h-0">
+      <div className="relative shrink-0 border-r border-line/70 flex flex-col min-h-0" style={{ width: side.width }} data-testid="side-panel">
+        <SideResizer w={side} label="the batch panel" />
         <div className="flex-1 min-h-0 overflow-auto p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-inset border border-line/70">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-inset border border-line/70" role="group" aria-label="Batch type">
             {([['images', 'Plain images'], ['posters', 'Posters & thumbnails']] as const).map(([id, label]) => (
-              <button key={id} disabled={running} onClick={() => setKind(id)} className={cx('py-2 rounded-[10px] text-xs font-semibold transition-colors', kind === id ? 'bg-accent text-[#080F1C]' : 'text-dim hover:text-ink')}>{label}</button>
+              <button key={id} disabled={running} onClick={() => setKind(id === 'images' && kind === 'pictures' ? 'pictures' : id)} className={cx('py-2 rounded-[10px] text-xs font-semibold transition-colors', (kind === id || (id === 'images' && kind === 'pictures')) ? 'bg-accent text-[#080F1C]' : 'text-dim hover:text-ink')}>{label}</button>
             ))}
           </div>
+          {kind !== 'posters' && (
+            <label className="flex items-start gap-2 text-xs text-dim rounded-[12px] bg-inset border border-line/70 px-3 py-2" data-testid="batch-frompics-box">
+              <input type="checkbox" className="mt-0.5" checked={kind === 'pictures'} disabled={running} data-testid="batch-frompics" onChange={e => setKind(e.target.checked ? 'pictures' : 'images')} />
+              <span><span className="text-ink font-semibold">Start from my pictures</span> (image to image). Each picture you add is redrawn with your instruction, so you can batch-edit many pictures at once.</span>
+            </label>
+          )}
 
           <div className={cx('space-y-3', lock)}>
+            {kind === 'pictures' ? (
+              <Field label="1 · Add pictures" hint="Each picture is redrawn with the instruction below (image to image). Choose as many as you like.">
+                <label className="block"><span className="sr-only">Choose pictures</span><input type="file" multiple accept="image/png,image/jpeg,image/webp" data-testid="batch-pictures" disabled={running} onChange={e => { void addPictures(e.target.files); e.target.value = ''; }} className="text-[11px] text-dim file:mr-2 file:rounded-[8px] file:border file:border-line file:bg-raised file:px-2 file:py-1 file:text-xs file:text-ink" /></label>
+                {fileInfo && <div className="text-[11px] text-[#32D583] pt-1">{fileInfo}</div>}
+                <textarea value={shared} onChange={e => setShared(e.target.value)} rows={3} dir="auto" data-testid="batch-shared" placeholder="What should change in every picture? e.g. make it night, add warm lighting" aria-label="Instruction for every picture" className={cx(inputCls, 'resize-y text-xs leading-relaxed mt-2')} />
+                {<label className="flex items-center gap-2 text-[11px] text-dim pt-1.5">Strength <input type="range" min={0.1} max={1} step={0.05} value={pStrength} onChange={e => setPStrength(Number(e.target.value))} aria-label="Strength" className="flex-1" /><span className="font-mono w-9 text-right">{pStrength.toFixed(2)}</span></label>}
+              </Field>
+            ) : (
             <Field label="1 · Add prompts" hint={kind === 'images' ? 'One prompt per line (numbers and bullets are removed). A prompt that spans several lines: separate prompts with a blank line. CSV with a "prompt" column also works.' : 'One poster per line: Title | Subtitle | Picture description.  Two parts = Title | Picture description.  CSV columns: prompt, title, subtitle.'}>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => void importFile()} disabled={!studio}>Import file…</Button>
+                <Button size="sm" onClick={() => setWriterOpen(true)} disabled={!studio || kind !== 'images'} title={kind !== 'images' ? 'Available for Plain images' : 'Let the chat model write many prompts from one idea'} data-testid="write-with-chat">Write with chat…</Button>
                 <span className="text-[11px] text-faint self-center">.txt .csv .docx .pdf</span>
               </div>
               <textarea value={paste} onChange={e => setPaste(e.target.value)} rows={5} dir="auto" placeholder={kind === 'images' ? EXAMPLE_IMAGES : EXAMPLE_POSTERS} className={cx(inputCls, 'resize-y text-xs leading-relaxed mt-2')} />
@@ -243,6 +289,7 @@ export const BatchPage: React.FC = () => {
               </div>
               {fileInfo && <div className="text-[11px] text-[#32D583] pt-1">{fileInfo}</div>}
             </Field>
+            )}
 
             <Field label="Model" right={<button className="text-[11px] text-accent hover:underline" onClick={() => setPage('models')}>Get more…</button>}>
               {empty ? <button onClick={() => setPage('models')} className="w-full rounded-[12px] border border-dashed border-accent/40 bg-accent/5 text-accent text-xs py-3">No models yet — download one →</button> : (
@@ -250,7 +297,9 @@ export const BatchPage: React.FC = () => {
               )}
             </Field>
 
-            {kind === 'images' ? (
+            {kind === 'pictures' ? (
+              <Field label="Longest side" hint="Each result keeps its own picture's shape."><div className="flex gap-1">{BASES.map(b => <button key={b} onClick={() => setBase(b)} className={cx('flex-1 py-1 rounded-[8px] text-[11px] border', base === b ? 'bg-raised border-accent/40 text-accent' : 'bg-inset border-line/70 text-dim')}>{b}</button>)}</div></Field>
+            ) : kind === 'images' ? (
               <>
                 <Field label="Size" right={<span className="text-[11px] font-mono text-dim">{imgSize.width}×{imgSize.height}</span>}>
                   <div className="grid grid-cols-4 gap-1">
@@ -281,13 +330,16 @@ export const BatchPage: React.FC = () => {
                   <Field label="Subtitle look"><select value={subStyle} onChange={e => setSubStyle(e.target.value)} className={inputCls}>{TEXT_STYLES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
                 </div>
                 <label className="flex items-start gap-2 text-[11px] text-dim" data-testid="batch-brand"><input type="checkbox" checked={useBrand} disabled={running} onChange={e => setUseBrand(e.target.checked)} className="mt-0.5" />
-                  <span>Apply my brand kit to every poster<br /><span className="text-faint">{useBrand ? (brandKit.colors.length || brandKit.logo || brandKit.headingFont !== 'keep' || brandKit.bodyFont !== 'keep' ? `Uses: ${[brandKit.headingFont !== 'keep' || brandKit.bodyFont !== 'keep' ? 'fonts' : '', brandKit.colors[0] ? 'title colour' : '', brandKit.colors[1] ? 'subtitle colour' : '', brandKit.logo ? 'logo' : ''].filter(Boolean).join(', ')}.` : 'Your kit is empty. Set it up in Thumbnail Creator > 2 · Text > Brand kit.') : 'Fonts, first two colours (title, subtitle) and logo, set in Thumbnail Creator.'}</span></span></label>
+                  <span>Apply my brand kit to every poster<br /><span className="text-faint">{useBrand ? (brandKit.colors.length || brandKit.logo || brandKit.headingFont !== 'keep' || brandKit.bodyFont !== 'keep' ? `Uses: ${[brandKit.headingFont !== 'keep' || brandKit.bodyFont !== 'keep' ? 'fonts' : '', brandKit.colors[0] ? 'title colour' : '', brandKit.colors[1] ? 'subtitle colour' : '', brandKit.logo ? 'logo' : ''].filter(Boolean).join(', ')}.` : 'Your kit is empty. Set it up in Thumbnail Designer > 2 · Text > Brand kit.') : 'Fonts, first two colours (title, subtitle) and logo, set in Thumbnail Designer.'}</span></span></label>
                 <label className="flex items-center gap-2 text-[11px] text-dim"><input type="color" value={accent} onChange={e => setAccent(e.target.value)} className="w-8 h-7 rounded-[6px] bg-transparent border border-line p-0" />Colour of *highlighted* words</label>
                 <Field label="Same person in every image (optional)" hint={canEdit ? 'Their face, hair and clothes are kept in every poster.' : 'The selected model cannot use reference photos. Choose a FLUX.2 [klein] model.'}>
                   <div className={cx(!canEdit && 'opacity-40 pointer-events-none')} {...(!canEdit ? { inert: true, 'aria-disabled': true } : {})}><ImageInput images={chars} max={2} onChange={setChars} label="Drop a photo" /></div>
                 </Field>
               </>
             )}
+            <div className="rounded-[12px] bg-inset border border-line/70 p-3" data-testid="batch-loras">
+              <LoraPicker canPick={Boolean(studio)} onChange={setLoras} pick={async () => { const f = await studio!.app.selectModelFile('lora'); if (!f) return null; const r = await studio!.models.importLora(f); if (!r.ok) throw new Error(r.error || 'Could not copy the LoRA file.'); return r.path ?? null; }} found={() => studio!.models.listLoras()} openFolder={() => void studio!.models.openLorasFolder()} notify={m => toast(m, 'error')} modelName={model?.name} />
+            </div>
             <div className="rounded-[12px] bg-inset border border-line/70 p-3 space-y-2" data-testid="batch-upscale-box">
               <label className="flex items-start gap-2 text-[11px] text-dim"><input type="checkbox" data-testid="batch-upscale" checked={upOn} disabled={running} onChange={e => setUpOn(e.target.checked)} className="mt-0.5" />
                 <span>Upscale every result<br /><span className="text-faint">Each finished picture is enlarged with a local upscaler before it is exported. Slower: adds a full upscale per row. The upscaled copy is saved in the gallery next to the original.</span></span></label>
@@ -313,7 +365,7 @@ export const BatchPage: React.FC = () => {
             <Button variant="danger" size="lg" className="w-full" onClick={pause}>Pause after this image</Button>
           ) : (
             <Button variant="primary" size="lg" className="w-full" disabled={Boolean(blocker)} onClick={() => void run()} title={blocker}>
-              {doneCount > 0 && pending > 0 ? `Resume (${pending} left)` : `Start batch (${pending} ${kind === 'posters' ? 'designs' : 'prompts'})`}
+              {doneCount > 0 && pending > 0 ? `Resume (${pending} left)` : `Start batch (${pending} ${kind === 'posters' ? 'designs' : kind === 'pictures' ? 'pictures' : 'prompts'})`}
             </Button>
           )}
           {blocker && !running && <div className="text-[11px] text-faint text-center">{blocker}</div>}
@@ -347,7 +399,7 @@ export const BatchPage: React.FC = () => {
         {rows.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 text-faint min-h-[260px]">
             <div className="text-4xl">☰</div>
-            <div className="text-sm text-dim">Import a file or paste your prompts, then press Start.</div>
+            <div className="text-sm text-dim">{kind === 'pictures' ? 'Choose the pictures you want to edit, write one instruction, then press Start.' : 'Import a file or paste your prompts, then press Start.'}</div>
             <div className="text-[11px] max-w-md">Every image is saved in your gallery and also copied into a numbered folder (001_…, 002_…) inside <i>Local AI Image Studio / Batches</i>.</div>
           </div>
         ) : (
@@ -359,7 +411,7 @@ export const BatchPage: React.FC = () => {
                   {([['all', 'All'], ['done', 'Made'], ['failed', 'Failed']] as [GridFilter, string][]).map(([k, l]) => <button key={k} data-testid={`batch-filter-${k}`} aria-pressed={gridFilter === k} onClick={() => setGridFilter(k)} className={cx('rounded-md px-2 py-0.5 border', gridFilter === k ? 'border-accent text-ink bg-raised' : 'border-line-soft hover:text-ink')}>{l}</button>)}
                 </div>
                 <label className="flex items-center gap-1.5">Size <input type="range" min={0} max={4} step={1} value={gridSize} onChange={e => setGrid(Number(e.target.value))} aria-label="Thumbnail size" data-testid="batch-grid-size" className="w-24" /></label>
-                <button className="text-accent hover:underline disabled:opacity-40" disabled={running} onClick={() => setRows(r => [...r, { id: rowId(), prompt: '', status: 'pending' }])}>+ Add</button>
+                {kind !== 'pictures' && <button className="text-accent hover:underline disabled:opacity-40" disabled={running} onClick={() => setRows(r => [...r, { id: rowId(), prompt: '', status: 'pending' }])}>+ Add</button>}
                 <button className="text-dim hover:underline disabled:opacity-40" disabled={running} onClick={resetStatuses}>Run everything again</button>
                 <button className="text-[#FF5C70] hover:underline disabled:opacity-40" disabled={running} onClick={clearAll}>Clear list</button>
               </div>
@@ -377,7 +429,8 @@ export const BatchPage: React.FC = () => {
                             <img src={imageUrl(r.itemId, 'thumb')} alt="" loading="lazy" className="w-full h-full object-contain" />
                           </button>
                         ) : (
-                          <div className="w-full aspect-square flex items-center justify-center text-center p-2 text-[11px] bg-[#14233A]">
+                          <div className="relative w-full aspect-square flex items-center justify-center text-center p-2 text-[11px] bg-[#14233A]">
+                            {r.src && pics.current.get(r.id) && <img src={pics.current.get(r.id)} alt="" className="absolute inset-0 w-full h-full object-contain opacity-60" data-testid="batch-src" />}
                             {r.status === 'error' ? <span className="text-[#FF8A98]">{r.error || 'Failed'}</span> : r.status === 'running' ? <span className="text-accent">making…</span> : r.status === 'done' ? <span className="text-faint">Picture was deleted from the gallery</span> : <span className="text-faint">{r.status}</span>}
                           </div>
                         )}
@@ -392,7 +445,7 @@ export const BatchPage: React.FC = () => {
                             <input dir="auto" disabled={running} value={r.subtitle || ''} onChange={e => edit({ subtitle: e.target.value })} placeholder="Subtitle" aria-label={`Subtitle ${n}`} className={cx(inputCls, '!py-1 text-xs')} />
                           </div>
                         )}
-                        <textarea dir="auto" rows={2} disabled={running} value={r.prompt} onChange={e => edit({ prompt: e.target.value })} placeholder={kind === 'posters' ? 'Picture description' : 'Prompt'} aria-label={`Prompt ${n}`} className={cx(inputCls, '!py-1 text-xs resize-none')} />
+                        <textarea dir="auto" rows={2} disabled={running} value={r.prompt} onChange={e => edit({ prompt: e.target.value })} placeholder={kind === 'posters' ? 'Picture description' : kind === 'pictures' ? 'Own instruction (blank = shared one)' : 'Prompt'} aria-label={`Prompt ${n}`} className={cx(inputCls, '!py-1 text-xs resize-none')} />
                         {r.error && <div className="text-[11px] text-[#FF5C70]">{r.error}</div>}
                         {r.itemId && <button onClick={() => { void studio?.gallery.list({ limit: 5000 }).then(l => { const it = l.items.find(x => x.id === r.itemId); if (it) sendToDesign({ item: it }); }); }} className="text-[10px] text-accent hover:underline">{kind === 'posters' ? 'Edit in Design' : 'Add text'}</button>}
                       </div>
@@ -403,6 +456,7 @@ export const BatchPage: React.FC = () => {
           </div>
         )}
       </div>
+      <ChatPromptWriter open={writerOpen} onClose={() => setWriterOpen(false)} imageModel={model || null} onAdd={(ps) => { addRows(ps.map(prompt => ({ id: rowId(), prompt, status: 'pending' as const }))); setFileInfo(`${ps.length} prompts written by the chat model`); }} />
       {viewerAt !== null && preview.list.length > 0 && <Lightbox items={preview.list} index={Math.min(viewerAt, preview.list.length - 1)} onIndex={setViewerAt} onClose={() => setViewerAt(null)} />}
     </div>
   );

@@ -24,7 +24,7 @@ const DetachedWindow: React.FC<{ f: FloatPanel; title: string; children: React.R
     const timer = setTimeout(() => {
       try { w = window.open('', `panel-${f.id}`, `popup=yes,width=${f.w},height=${f.h + 32},left=${Math.round(window.screenX + f.x)},top=${Math.round(window.screenY + f.y)}`); } catch { w = null; }
       if (!w) { ui.setDetached(f.id, false); return; }
-      win.current = w; w.document.title = `${title} · Local AI Image Studio`;
+      win.current = w; w.document.title = `${title} · ImgSea | Local AI Image Studio`;
       copyStyles(document, w.document);
       const el = w.document.createElement('div'); el.dataset.testid = `detached-${f.id}`; el.className = 'bg-panel text-ink'; el.style.height = '100vh'; el.style.overflow = 'auto';
       w.document.body.appendChild(el);

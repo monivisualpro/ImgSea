@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1600,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='Thumbnail Creator').click(); pg.wait_for_timeout(1000)
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.get_by_role('tab',name='Thumbnail Designer',exact=True).click(); pg.wait_for_timeout(1000)
     sel=pg.get_by_test_id('template-select')
     ok('both Hindi templates listed', sel.locator('option[value=yt-hindi]').count()==1 and sel.locator('option[value=poster-hindi]').count()==1)
     sel.select_option('poster-hindi'); pg.wait_for_timeout(1500)

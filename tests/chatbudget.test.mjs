@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { estimateTokens, fitToBudget, friendlyChatError, IMAGE_TOKENS } from '../src/services/chat/agent.ts';
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+const sys = { role: 'system', content: 'x'.repeat(3000) };
+const u = (c) => ({ role: 'user', content: c }), a = (c) => ({ role: 'assistant', content: c });
+const pic = (text) => ({ role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] });
+t('estimates text and pictures', () => { assert.equal(estimateTokens([u('x'.repeat(300))]), 106); assert.equal(estimateTokens([pic('hi')]), IMAGE_TOKENS + 7); });
+t('a conversation that fits is left alone', () => { const m = [sys, u('hi'), a('hello'), u('draw a cat')]; const r = fitToBudget(m, 5000); assert.equal(r.trimmed, false); assert.deepEqual(r.messages, m); });
+t('older pictures are dropped before any message is', () => { const m = [sys, pic('first'), a('ok'), pic('second'), a('ok2'), pic('third')]; const r = fitToBudget(m, 1000 + IMAGE_TOKENS + 400); assert.ok(r.trimmed && r.fits, JSON.stringify(estimateTokens(r.messages))); assert.equal(typeof r.messages[1].content, 'string'); assert.ok(Array.isArray(r.messages.at(-1).content)); assert.ok(r.messages.length === m.length); });
+t('then the oldest messages go, the newest user message stays', () => { const m = [sys, u('a'.repeat(900)), a('b'.repeat(900)), u('c'.repeat(900)), a('d'.repeat(900)), u('latest question')]; const r = fitToBudget(m, 1300); assert.ok(r.fits); assert.equal(r.messages[0], sys); assert.equal(r.messages.at(-1).content, 'latest question'); assert.notEqual(r.messages[1].role, 'assistant'); });
+t('a single message that is too big is reported, not dropped', () => { const r = fitToBudget([sys, u('z'.repeat(30000))], 2000); assert.equal(r.fits, false); assert.equal(r.messages.length, 2); });
+t('the 9447 / 8192 error is explained in plain words', () => { const e = friendlyChatError('The chat engine answered HTTP 400: {"error":{"code":400,"message":"request (9447 tokens) exceeds the available context size (8192 tokens), try increasing it"}}'); assert.ok(e.includes('9447') && e.includes('16384') && e.includes('Context size')); assert.equal(friendlyChatError('other'), 'other'); });
+console.log(n + ' passed');

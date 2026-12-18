@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { loadLoras, saveLoras, addLora, activeLoras, clampStrength, nameOf } from '../src/services/loras.ts';
+import { loadLoras, saveLoras, addLora, activeLoras, clampStrength, nameOf, loadSlots, saveSlots } from '../src/services/loras.ts';
 const cat = createRequire(import.meta.url)('../electron/catalog.cjs');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -31,4 +31,7 @@ t('library: add, dedupe, reject non-LoRA, persist, switch on', () => {
 t('corrupt storage gives an empty list; strength clamps', () => {
   assert.deepEqual(loadLoras({ getItem: () => '{oops', setItem() {} }), []); assert.equal(clampStrength(7), 2); assert.equal(clampStrength('a'), 1); assert.equal(nameOf('/a/b/c.gguf'), 'c');
 });
+t('slots: four, empty by default', () => assert.deepEqual(loadSlots(mem()), ['', '', '', '']));
+t('slots: saved and restored', () => { const st = mem(); saveSlots(['a.safetensors', '', 'b.gguf', ''], st); assert.deepEqual(loadSlots(st), ['a.safetensors', '', 'b.gguf', '']); });
+t('slots: junk and duplicates are cleaned, always four', () => { const st = mem(); st.setItem('studio.lora-slots', JSON.stringify(['a.safetensors', 'a.safetensors', 'x.txt', 5, 'e.sft', 'f.sft'])); assert.deepEqual(loadSlots(st), ['a.safetensors', '', '', '']); });
 console.log(n + ' passed');

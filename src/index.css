@@ -137,3 +137,18 @@ html[data-theme='lightgrey'] {
 
 html[data-theme='darkgrey'] ::-webkit-scrollbar-thumb, html[data-theme='midgrey'] ::-webkit-scrollbar-thumb { background: #707070; background-clip: padding-box; }
 html[data-theme='lightgrey'] ::-webkit-scrollbar-thumb { background: #A8A8A8; background-clip: padding-box; }
+
+/* Prompt chatbox: no border while typing; compact toolbar icons (about half the old size). Pop-up menus keep normal size. */
+textarea.composer-input:focus,
+textarea.composer-input:focus-visible { outline: none !important; box-shadow: none !important; border-color: transparent !important; }
+.composer-bar button:not(.absolute *) { min-width: 0; }
+.composer-bar button:not(.absolute *) svg { width: 11px; height: 11px; }
+.composer-bar button:not(.absolute *)[class*="w-9"] { width: 24px; }
+.composer-bar button:not(.absolute *)[class*="h-9"], .composer-bar button:not(.absolute *)[class*="h-10"] { height: 24px; }
+.composer-bar button:not(.absolute *)[class*="w-11"] { width: 28px; }
+.composer-bar button:not(.absolute *)[class*="h-11"] { height: 28px; }
+.composer-bar button:not(.absolute *)[class*="text-xs"] { font-size: 10px; }
+.composer-bar button:not(.absolute *)[class*="px-3"], .composer-bar button:not(.absolute *)[class*="px-4"] { padding-inline: 8px; }
+.composer-bar [data-testid="mode-toggle"] { height: 24px; font-size: 10px; }
+.composer-bar [data-testid="mode-toggle"] button { padding-inline: 10px; }
+.composer-bar [data-testid="send"] svg, .composer-bar [data-testid="stop"] svg { width: 13px; height: 13px; }

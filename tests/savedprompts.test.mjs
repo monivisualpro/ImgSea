@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { addSaved, STYLES, QUICK_REFINE } from '../src/services/chat/savedPrompts.ts';
+let l = addSaved([], '  a cat  ', 'blur');
+assert.equal(l.length, 1); assert.equal(l[0].prompt, 'a cat');
+assert.equal(addSaved(l, 'a cat', '').length, 1, 'no duplicates');
+assert.equal(addSaved(l, '   ', '').length, 1, 'no empty prompts');
+let big = []; for (let i = 0; i < 250; i++) big = addSaved(big, 'p' + i, '');
+assert.equal(big.length, 200); assert.equal(big[0].prompt, 'p249');
+assert.ok(STYLES.length >= 6 && QUICK_REFINE.every((q) => q.label && q.text));
+console.log('All passed');

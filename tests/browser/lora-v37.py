@@ -1,0 +1,42 @@
+# v37: LoRA picker on the Create tab: found-in-folder list, open folder, copy-on-add (mocked window.studio).
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from playwright.sync_api import sync_playwright
+from h import ok, report
+MOCK=open('mock.js').read()
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script("window.__loras=[{name:'ink-style.safetensors',path:'M:\\\\models\\\\loras\\\\ink-style.safetensors'}];")
+    pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
+    pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(300)
+    ok('the LoRA picker is on the Create tab', pg.get_by_test_id('lora-picker').count()==1)
+    ok('there are four LoRA drop-downs, each with a tick box and a strength slider', pg.get_by_test_id('lora-slot').count()==4 and pg.get_by_test_id('lora-use').count()==4 and pg.get_by_test_id('lora-strength').count()==4)
+    sel=pg.get_by_test_id('lora-select').first
+    ok('a file pasted in the loras folder is listed inside the drop-down', 'ink-style' in sel.inner_text())
+    pg.get_by_test_id('lora-open-folder').click(); pg.wait_for_timeout(200)
+    ok('Open loras folder asks the app to open it', pg.evaluate('window.__openedLoras')==True)
+    ok('tick box and slider wait until a LoRA is chosen', pg.get_by_test_id('lora-use').first.is_disabled() and pg.get_by_test_id('lora-strength').first.is_disabled())
+    sel.select_option(index=1); pg.wait_for_timeout(300)
+    ok('choosing it enables the tick box and slider', pg.get_by_test_id('lora-use').first.is_enabled() and pg.get_by_test_id('lora-strength').first.is_enabled())
+    pg.get_by_test_id('lora-use').first.check(); pg.wait_for_timeout(200)
+    pg.get_by_test_id('lora-strength').first.fill('0.6'); pg.wait_for_timeout(200)
+    ok('the strength shows next to the slider', '0.60' in pg.get_by_test_id('lora-slot').first.inner_text())
+    ok('the same file cannot be chosen in two slots', pg.get_by_test_id('lora-select').nth(1).locator('option[disabled]').count()==1)
+    pg.reload(); pg.wait_for_timeout(2200); pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(900)
+    ok('slots, ticks and strengths are remembered after a restart', pg.get_by_test_id('lora-select').first.input_value().endswith('ink-style.safetensors') and pg.get_by_test_id('lora-use').first.is_checked() and '0.60' in pg.get_by_test_id('lora-slot').first.inner_text())
+    tg=pg.get_by_test_id('lora-toggle')
+    ok('the panel is open by default and its header says what is on', tg.get_attribute('aria-expanded')=='true' and 'ink-style' in pg.get_by_test_id('lora-summary').inner_text())
+    tg.click(); pg.wait_for_timeout(200)
+    ok('clicking the header collapses the four drop-downs', tg.get_attribute('aria-expanded')=='false' and not pg.get_by_test_id('lora-select').first.is_visible() and 'ink-style' in pg.get_by_test_id('lora-summary').inner_text())
+    ok('a collapsed LoRA stays in use', pg.get_by_test_id('lora-use').first.is_checked())
+    pg.reload(); pg.wait_for_timeout(2200); pg.get_by_role('tab',name='Create',exact=True).click(); pg.wait_for_timeout(900)
+    ok('collapsed state is remembered', pg.get_by_test_id('lora-toggle').get_attribute('aria-expanded')=='false')
+    pg.get_by_test_id('lora-toggle').click(); pg.wait_for_timeout(200)
+    ok('clicking again expands them', pg.get_by_test_id('lora-select').first.is_visible())
+    pg.get_by_role('button',name='Add LoRA file…').click(); pg.wait_for_timeout(500)
+    ok('Add LoRA file copies the chosen file into the loras folder', bool(pg.evaluate('window.__loraImported')))
+    ok('no script errors', not errs, errs)
+    b.close()
+report()

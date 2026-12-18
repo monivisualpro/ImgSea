@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1600,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP)
     run=lambda i: pg.evaluate('(i)=>window.__registry.run(i)',i)
     ids=pg.evaluate('()=>window.__registry.allIds()')
     ok('Tool Reference, Documentation and Menu Catalogue commands are gone', not any(i in ids for i in ['help-tool-reference','help-docs','help-menu-catalogue']))

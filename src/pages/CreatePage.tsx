@@ -9,8 +9,15 @@ import { PromptHelpers } from '../components/PromptHelpers';
 import { STYLE_MAX } from '../services/styleRef';
 import { edgesToLineDrawing, refPrompt } from '../services/structureRef';
 import { maxRefsFor, refSide } from '../editor/refEdit';
+import { SideResizer, useSideWidth } from '../components/SideResizer';
 import { RegionFill } from '../components/RegionFill';
+import { CharacterSheetBox } from '../components/CharacterSheetBox';
+import { SHEET_ASPECT, SHEET_LORA, isSheetLora } from '../utils/characterSheet';
+import { CameraPicker } from '../components/CameraPicker';
+import { DEFAULT_POSE, PROFILES, detectProfile, snapEl, withPose, type Pose } from '../utils/cameraAngle';
+import type { LoraEntry } from '../services/loras';
 import { Lightbox } from '../components/Lightbox';
+import { BeforeAfter } from '../components/BeforeAfter';
 import { GenDiagnostics } from '../components/GenDiagnostics';
 import { ASPECTS, fitToSize, imageSize, limitSize, loadImage, matchAspect, sizeFor, urlToDataUrl, type FitMode } from '../utils/images';
 import { formatDuration } from '../utils/format';
@@ -105,18 +112,38 @@ export const CreatePage: React.FC = () => {
     if (idb && queueLoaded.current) void saveQueueTo(idb, queue).catch(() => { /* IndexedDB unavailable: the local-storage copy remains */ });
   }, [queue, idb]);
   const [loras, setLoras] = useState<{ path: string; multiplier: number }[]>([]);
+  // 3D camera angle picker (Multiple Angles LoRA)
+  const [pose, setPose] = useState<Pose>(DEFAULT_POSE);
+  const [flipLR, setFlipLR] = useState(false);
+  const [camKind, setCamKind] = useState<'auto' | 'qwen' | 'flux2'>('auto');
+  const [wantAngles, setWantAngles] = useState({ match: PROFILES.qwen.match, strength: 0.9, token: 0 });
+  const [loraList, setLoraList] = useState<LoraEntry[]>([]);
+  const [loraNames, setLoraNames] = useState<string[]>([]);
+  const profId = camKind === 'auto' ? detectProfile(loraList.map(e => e.name), model?.name ?? '', 'qwen', loraNames) : camKind;
+  const prof = PROFILES[profId];
+  const anglesLora = loraList.find(e => prof.match.test(e.name));
+  const anglesOn = Boolean(anglesLora?.on);
+  const sheetLora = loraNames.find(isSheetLora) ?? null;
+  useEffect(() => {   // another LoRA family: snap the camera to its heights and rewrite the phrase
+    const p2 = { ...pose, el: snapEl(pose.el, prof) };
+    setWantAngles(w => ({ ...w, match: prof.match }));
+    if (p2.el !== pose.el) setPose(p2);
+    setPrompt(prev => (/<sks>/.test(prev) ? withPose(prev, p2, flipLR, prof) : prev));
+  }, [profId]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [randomSeed, setRandomSeed] = useState(true);
   const [seed, setSeed] = useState(0);
   const [count, setCount] = useState(1);
   const [strength, setStrength] = useState(0.7);
   const [fit, setFit] = useState<FitMode>('cover');
   const [inputs, setInputs] = useState<InputImage[]>([]);
+  const [baId, setBaId] = useState<string | null>(null);
   const [inputSize, setInputSize] = useState<{ width: number; height: number } | null>(null);
   const [recent, setRecent] = useState<GalleryItem[]>([]);
   const [viewer, setViewer] = useState<{ items: GalleryItem[]; index: number } | null>(null);
   const [pickGallery, setPickGallery] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
+  const side = useSideWidth('side-w-create', 410);
   const canEdit = Boolean(model && model.tasks.includes('edit'));
   const regionKind = tab === 'i2i' && (kind === 'area' || kind === 'expand') ? kind : null;   // paint-an-area / expand use the editor's region fill
   const styleOn = tab === 't2i' && canEdit && (styleImgs.length > 0 || structImgs.length > 0);
@@ -143,7 +170,7 @@ export const CreatePage: React.FC = () => {
     if (!p) return;
     const m = models.find(x => x.id === p.modelId && x.state === 'installed');
     if (m) setModelId(m.id);
-    if (p.mode === 'img2img' || p.mode === 'edit') { setTab('i2i'); setKind(p.mode === 'edit' ? 'edit' : 'restyle'); } else setTab('t2i');
+    if (p.mode === 'img2img' || p.mode === 'edit') { setTab('i2i'); setKind(p.kind || (p.mode === 'edit' ? 'edit' : 'restyle')); } else setTab('t2i');
     setTimeout(() => {
       const q = p.params || {};
       if (q.prompt !== undefined) setPrompt(q.prompt);
@@ -155,7 +182,8 @@ export const CreatePage: React.FC = () => {
       if (q.height) setHeight(q.height);
       if (q.seed !== undefined) { setSeed(q.seed); setRandomSeed(false); }
       if (q.strength) setStrength(q.strength);
-      if (p.initImage) setInputs([{ id: `g${Date.now()}`, name: 'from gallery', dataUrl: p.initImage }]);
+      const pics = [p.initImage, ...(p.refImages || [])].filter((x): x is string => Boolean(x));
+      if (pics.length) setInputs(pics.map((dataUrl, i) => ({ id: `g${Date.now()}-${i}`, name: p.refImages ? `picture ${i + 1}` : 'from gallery', dataUrl })));
     }, 0);
   }, [preset, models, consumePreset]);
 
@@ -165,6 +193,7 @@ export const CreatePage: React.FC = () => {
   useEffect(() => { if (inputs[0]) void imageSize(inputs[0].dataUrl).then(setInputSize).catch(() => setInputSize(null)); else setInputSize(null); }, [inputs]);
 
   /* ----- recent strip ----- */
+  const baItem = baId ? lastResults.find(x => x.id === baId && x.hasSource) || null : null;
   useEffect(() => { if (studio) void studio.gallery.list({ limit: 12 }).then(r => setRecent(r.items)); }, [galleryVersion]);
 
   /* ----- elapsed timer ----- */
@@ -259,7 +288,9 @@ export const CreatePage: React.FC = () => {
   return (
     <div className="h-full flex min-h-0">
       {/* ------------------------------- controls ------------------------------- */}
-      <div className="w-[410px] shrink-0 border-r border-line/70 overflow-auto p-5 space-y-4">
+      <div className="relative shrink-0 border-r border-line/70" style={{ width: side.width }} data-testid="side-panel">
+      <SideResizer w={side} label="the Create panel" />
+      <div className="h-full overflow-auto p-5 space-y-4">
         {/* model */}
         <Field label="Model" right={<button className="text-[11px] text-accent hover:underline" onClick={() => setPage('models')}>Get more…</button>}>
           {empty ? (
@@ -311,6 +342,31 @@ export const CreatePage: React.FC = () => {
           <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={5} placeholder={mode === 'edit' && tab === 'i2i' ? 'What should change?' : 'Describe the image you want…'} className={cx(inputCls, 'resize-y leading-relaxed')} />
           <PromptHelpers prompt={prompt} setPrompt={setPrompt} />
           {promptScripts(prompt).length > 0 && <div className="text-[11px] text-dim leading-relaxed rounded-[10px] border border-line/70 bg-inset p-2" data-testid="script-hint">Your prompt contains {promptScripts(prompt).join(', ')} text. Image models often misspell or ignore these letters. For exact words, make the picture without the text, then open it and choose <b className="text-ink">Add text (poster / thumbnail)</b>: the app draws Hindi, Urdu, Arabic and English itself.</div>}
+          {tab === 'i2i' && mode === 'edit' && (
+            <details className="rounded-[12px] bg-inset border border-line/70 p-3" data-testid="camera-box" open>
+              <summary className="cursor-pointer text-xs font-semibold text-dim">3D camera angle <span className="font-normal text-faint">(Multiple Angles LoRA)</span></summary>
+              <div className="pt-2 space-y-2">
+                <label className="flex items-center gap-2 text-[11px] text-dim">Camera LoRA
+                  <select data-testid="cam-kind" value={camKind} onChange={e => setCamKind(e.target.value as typeof camKind)} className="flex-1 min-w-0 rounded-[8px] bg-raised border border-line px-1 py-1 text-[11px] text-ink">
+                    <option value="auto">Automatic ({prof.id === 'flux2' ? 'FLUX.2' : 'Qwen'})</option><option value="qwen">{PROFILES.qwen.label}</option><option value="flux2">{PROFILES.flux2.label}</option>
+                  </select></label>
+                <CameraPicker pose={pose} flip={flipLR} profile={prof} image={inputs[0]?.dataUrl} onPose={p => {
+                  setPose(p); setPrompt(prev => withPose(prev, p, flipLR, prof));
+                  if (!anglesOn) setWantAngles(w => ({ match: prof.match, strength: 0.9, token: w.token + 1 }));
+                }} />
+                <label className="flex items-center gap-2 text-[11px] text-dim"><input type="checkbox" checked={flipLR} data-testid="cam-flip" onChange={e => { setFlipLR(e.target.checked); setPrompt(prev => withPose(prev, pose, e.target.checked, prof)); }} />Swap left and right (if the result looks mirrored)</label>
+                <div className="text-[11px] leading-relaxed" data-testid="cam-status">
+                  {anglesOn ? <span className="text-[#32D583]">Multiple Angles LoRA is on at {anglesLora!.strength.toFixed(2)}.</span>
+                    : <span className="text-faint">Moving the camera switches the matching Multiple Angles LoRA on (0.90) when its file is in your loras folder (a file name with "qwen" and "multiple angles", or "flux" and "multi angles"). Source: {prof.source}. Use it with the {prof.model} model.</span>}
+                  <div className="text-faint pt-0.5">The camera snaps to the poses listed on the LoRA's model page. It writes the instruction for you; your own words can follow it.</div>
+                </div>
+              </div>
+            </details>
+          )}
+          {(tab === 't2i' || (tab === 'i2i' && mode === 'edit')) && (
+            <CharacterSheetBox prompt={prompt} hasPicture={tab === 'i2i' && inputs.length > 0} loraName={sheetLora} onWrite={setPrompt}
+              onWide={() => pickAspect(SHEET_ASPECT)} onUseLora={() => setWantAngles(w => ({ match: SHEET_LORA, strength: 0.9, token: w.token + 1 }))} />
+          )}
           <WildcardEditor lists={wild} setLists={setWild} />
           <PromptHistory onPng={f => void readPng(f)} list={history} setList={setHistory} onUse={e => { setPrompt(e.text); if (e.negative) setNegative(e.negative); }} />
         </Field>
@@ -339,6 +395,10 @@ export const CreatePage: React.FC = () => {
             </div>
           </details>
         )}
+
+        <div className="mb-3 rounded-[14px] bg-inset border border-line/70 p-3" data-testid="create-loras">
+          <LoraPicker want={wantAngles} onList={setLoraList} onAvailable={setLoraNames} canPick={Boolean(studio)} onChange={setLoras} pick={async () => { const f = await studio!.app.selectModelFile('lora'); if (!f) return null; const r = await studio!.models.importLora(f); if (!r.ok) throw new Error(r.error || 'Could not copy the LoRA file.'); toast(r.reused ? 'That LoRA was already in the loras folder.' : 'Copied into the loras folder.', 'ok'); return r.path ?? null; }} found={() => studio!.models.listLoras()} openFolder={() => void studio!.models.openLorasFolder()} notify={m => toast(m, 'error')} modelName={model?.name} />
+        </div>
 
         {!regionKind && (<>
         {/* size */}
@@ -372,7 +432,6 @@ export const CreatePage: React.FC = () => {
             <Field label="Guidance (CFG)" hint="How strictly to follow the prompt. Distilled models use 1."><Slider value={cfg} min={0} max={15} step={0.5} onChange={setCfg} format={v => v.toFixed(1)} /></Field>
             <Field label="Sampler"><select value={sampler} onChange={e => setSampler(e.target.value)} className={inputCls}>{SAMPLERS.map(s => <option key={s}>{s}</option>)}</select></Field>
             <QualityControls model={model} width={width} height={height} mode={mode} steps={steps} cfg={cfg} sampler={sampler} quality={quality} onQuality={setQuality} onPreset={v => { setSteps(v.steps); setCfg(v.cfg); setSampler(v.sampler); setQuality(v.quality); }} />
-            <LoraPicker canPick={Boolean(studio)} onChange={setLoras} pick={async () => (await studio!.app.selectModelFile('lora')) ?? null} notify={m => toast(m, 'error')} modelName={model?.name} />
             <Field label="Seed" right={<label className="flex items-center gap-1.5 text-[11px] text-dim"><input type="checkbox" checked={randomSeed} onChange={e => setRandomSeed(e.target.checked)} className="accent-accent" />Random</label>}>
               <input type="number" value={seed} min={0} disabled={randomSeed} onChange={e => setSeed(Math.max(0, Math.trunc(Number(e.target.value) || 0)))} className={cx(inputCls, randomSeed && 'opacity-40')} />
             </Field>
@@ -396,6 +455,7 @@ export const CreatePage: React.FC = () => {
           {blocker && !gen.running && <div className="text-[11px] text-faint text-center pt-1.5">{blocker}</div>}
         </div>
         )}
+      </div>
       </div>
 
       {/* -------------------------------- stage --------------------------------- */}
@@ -435,17 +495,29 @@ export const CreatePage: React.FC = () => {
         )}
 
         {regionKind && (inputs[0] ? (
-          <RegionFill image={inputs[0].dataUrl} kind={regionKind} model={model} prompt={prompt} negative={negative} strength={strength}
+          <RegionFill image={inputs[0].dataUrl} kind={regionKind} model={model} prompt={prompt} negative={negative} strength={strength} loras={loras}
             blocker={!studio ? 'Open the desktop app to generate.' : !model ? 'Choose a model.' : !model.tasks.includes('img2img') ? 'This model cannot redraw part of a picture. Choose an Image → Image model (for example FLUX.2 [klein] or Z-Image).' : !engineReady ? 'Install the image engine in Models ▸ Environment.' : ''} />
         ) : <div className="text-sm text-dim py-10 text-center">Add a picture on the left to start.</div>)}
 
-        {!regionKind && lastResults.length > 0 && (
+        {!regionKind && lastResults.length > 0 && baItem && (
+          <div className="space-y-2" data-testid="ba-panel">
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="primary" onClick={() => setBaId(null)} data-testid="ba-back">Before | After</Button>
+              <span className="text-[11px] text-faint">Drag the slider. Wheel zooms, middle mouse button moves the picture. Both pictures stay exactly aligned.</span>
+            </div>
+            <div className="rounded-[18px] overflow-hidden bg-black border border-line/70 h-[70vh]"><BeforeAfter before={imageUrl(baItem.id, 'source')} after={imageUrl(baItem.id)} resetKey={baItem.id} className="w-full h-full" /></div>
+          </div>
+        )}
+        {!regionKind && lastResults.length > 0 && !baItem && (
           <div className={cx('grid gap-3', lastResults.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
             {lastResults.map((it, i) => (
-              <button key={it.id} onClick={() => setViewer({ items: lastResults, index: i })} className="rounded-[18px] overflow-hidden bg-black border border-line/70 hover:border-accent/50 group relative">
-                <img src={imageUrl(it.id)} alt={it.prompt} className="w-full max-h-[70vh] object-contain mx-auto" />
-                <span className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"><Chip tone="accent">seed {it.seed} · click to open</Chip></span>
-              </button>
+              <div key={it.id} className="relative group">
+                <button onClick={() => setViewer({ items: lastResults, index: i })} className="w-full rounded-[18px] overflow-hidden bg-black border border-line/70 hover:border-accent/50 relative">
+                  <img src={imageUrl(it.id)} alt={it.prompt} className="w-full max-h-[70vh] object-contain mx-auto" />
+                  <span className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"><Chip tone="accent">seed {it.seed} · click to open</Chip></span>
+                </button>
+                {it.hasSource && <button type="button" onClick={() => setBaId(it.id)} data-testid="ba-toggle" className="absolute left-3 bottom-3 h-8 rounded-full border border-(color:--primary-blue)/70 bg-[#080F1C]/85 px-3.5 text-xs font-semibold text-ink hover:bg-[#1B2A42]">Before | After</button>}
+              </div>
             ))}
           </div>
         )}

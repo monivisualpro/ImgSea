@@ -53,11 +53,12 @@ async function run() {
     find(text, sel = 'button'){ return [...document.querySelectorAll(sel)].find((e) => e.textContent.trim() === text); },
     click(text, sel = 'button'){ const e = window.__t.find(text, sel); if (e) e.click(); return !!e; },
     has(text){ return document.body.innerText.includes(text); },
-    // Navigation: five header tabs (Create, Thumbnail Creator, AI Editor, Gallery, Models) and a second row for Create / Models.
+    // Navigation: five header tabs (Prompt, Create, Edit, Gallery, Models) and a second row for Create / Models.
     nav(label){
       const click = (name) => { const t = [...document.querySelectorAll('[role=tab]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === name); if (t) t.click(); return !!t; };
-      const top = { Create: 'Create', Gallery: 'Gallery', Models: 'Models', Editor: 'AI Editor', Design: 'Thumbnail Creator' }[label];
+      const top = { Create: 'Create', Gallery: 'Gallery', Models: 'Models', Editor: 'Edit', Prompt: 'Prompt' }[label];
       if (top) return click(top);
+      if (label === 'Design') { click('Create'); setTimeout(() => click('Thumbnail Designer'), 80); return true; }
       if (label === 'Settings') { click('Models'); setTimeout(() => click('Environment'), 80); return true; }
       if (label === 'Batch') { click('Create'); setTimeout(() => click('Batch Prompt'), 80); return true; }
       return false;
@@ -70,10 +71,10 @@ async function run() {
     check('React UI mounted', await js(`document.getElementById('root').children.length > 0`));
     const api = await js(`Object.keys(window.studio).sort().join(',')`);
     check('desktop bridge exposes app, engine, models, generate, gallery, settings...', ['app', 'engine', 'models', 'generate', 'gallery', 'settings', 'hardware', 'server'].every((k) => api.includes(k)), api);
-    check('first-run notice is shown', await js(`window.__t.has('Welcome to Local AI Image Studio')`));
+    check('first-run notice is shown', await js(`window.__t.has('Welcome to ImgSea | Local AI Image Studio')`));
     await js(`window.__t.click('I understand'); 0`);
     await sleep(400);
-    check('notice dismissed and remembered', !(await js(`window.__t.has('Welcome to Local AI Image Studio')`)) && (await js(`window.studio.settings.get().then((s) => s.acknowledgedNotice)`)));
+    check('notice dismissed and remembered', !(await js(`window.__t.has('Welcome to ImgSea | Local AI Image Studio')`)) && (await js(`window.studio.settings.get().then((s) => s.acknowledgedNotice)`)));
 
     /* ---------- catalog / hardware / engine over IPC ---------- */
     const list = await js(`window.studio.models.list()`);
@@ -176,7 +177,7 @@ async function run() {
     for (const label of ['Create', 'Gallery', 'Models', 'Settings']) { await js(`window.__t.nav(${JSON.stringify(label)}); 0`); await sleep(500); allText += '\n' + (await js(`document.body.innerText`)); }
     const bad = allText.match(/\b(voice|TTS|text[- ]to[- ]speech|speech|audio|narrat\w*|speaker|waveform)\b/gi);
     check('no voice / TTS / audio wording anywhere in the UI', !bad, bad ? [...new Set(bad)].join(', ') : 'checked 4 pages');
-    check('window title and app name are the image studio', (await js(`document.title`)) === 'Local AI Image Studio');
+    check('window title and app name are the image studio', (await js(`document.title`)) === 'ImgSea | Local AI Image Studio');
 
     // engine process is stopped when the app quits
     const srv = await js(`window.studio.server.status()`);

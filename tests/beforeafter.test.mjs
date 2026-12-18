@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { fitStage } from '../src/utils/stage.ts';
+import { ASPECTS, sizeFor } from '../src/utils/images.ts';
+import { RATIOS } from '../src/services/chat/ratio.ts';
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+t('stage keeps the picture shape and fits the box', () => { const s = fitStage(1000, 600, 1000, 1500, 0); assert.equal(s.h, 600); assert.equal(s.w, 400); });
+t('stage leaves a margin and never exceeds the box', () => { const s = fitStage(800, 500, 4000, 1000); assert.ok(s.w <= 752 && s.h <= 452); assert.ok(Math.abs(s.w / s.h - 4) < 0.02); });
+t('stage is empty for unknown sizes', () => { assert.deepEqual(fitStage(0, 100, 10, 10), { w: 0, h: 0 }); assert.deepEqual(fitStage(100, 100, 0, 10), { w: 0, h: 0 }); });
+t('same shape in, same stage out (before and after cannot drift)', () => { assert.deepEqual(fitStage(900, 700, 768, 1344), fitStage(900, 700, 768, 1344)); });
+t('Create offers every ratio of the Prompt tab', () => { const ids = new Set(ASPECTS.map(a => a.id)); for (const r of RATIOS) assert.ok(ids.has(r.id), r.id); });
+t('wide and tall banners keep their true ratio', () => { for (const [id, ratio] of [['8:1', 8], ['1:8', 1 / 8], ['4:1', 4], ['21:9', 21 / 9]]) { const a = ASPECTS.find(x => x.id === id), s = sizeFor(a, 1024); assert.ok(Math.abs(s.width / s.height / ratio - 1) < 0.07, `${id} ${s.width}x${s.height}`); assert.ok(s.width <= 2048 && s.height <= 2048 && s.width >= 256 && s.height >= 256); } });
+t('square at base 1024 is unchanged', () => { assert.deepEqual(sizeFor({ w: 1, h: 1 }, 1024), { width: 1024, height: 1024 }); });
+console.log(`${n} passed`);

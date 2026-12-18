@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.add_init_script("(()=>{const o=window.studio;const ed=new Proxy(o.editor,{get:(t,k)=>k==='exportFile'?(async a=>{window.__saved=a;return {ok:true,path:'x'}}):t[k]});window.studio=new Proxy(o,{get:(t,k)=>k==='editor'?ed:t[k]})})()")
     pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
     E=lambda js: pg.evaluate("()=>{const e=window.__editor;const d=e.doc;return "+js+"}")
     run=lambda i: (pg.evaluate("(i)=>window.__registry.run(i)", i), pg.wait_for_timeout(700))
     def dlg(vals):
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     g=T('float-layers').locator('[role=separator]').bounding_box(); pg.mouse.move(g['x']+8,g['y']+8); pg.mouse.down(); pg.mouse.move(g['x']+108,g['y']+68,steps=5); pg.mouse.up(); pg.wait_for_timeout(300)
     b3=T('float-layers').bounding_box(); ok('dragging the corner resizes it', abs((b3['width']-b2['width'])-100)<4 and abs((b3['height']-b2['height'])-60)<4, [b2,b3])
     ok('position is saved', any(f['id']=='layers' for f in st().get('floating',[])))
-    pg.reload(); pg.wait_for_timeout(2500); pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1500)
+    pg.reload(); pg.wait_for_timeout(2500); pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1500)
     ok('window comes back after reload', T('float-layers').count()==1)
     pg.evaluate(SETUP); pg.wait_for_timeout(500)
     T('float-dock-layers').click(); pg.wait_for_timeout(500)

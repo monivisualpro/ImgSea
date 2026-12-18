@@ -1,3 +1,4 @@
+import { SideResizer, useSideWidth } from '../components/SideResizer';
 import { stripMarkup } from '../design/textLayout';
 import { useIsActive } from '../state/PageActive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -81,6 +82,7 @@ export const DesignPage: React.FC = () => {
   const installed = useMemo(() => models.filter(m => m.state === 'installed'), [models]);
   const [modelId, setModelId] = useState('');
   const model: CatalogModel | undefined = models.find(m => m.id === modelId);
+  const side = useSideWidth('side-w-design', 410);
   const canEdit = Boolean(model && model.tasks.includes('edit'));
 
   const [panel, setPanel] = useState<'design' | 'text'>('design');
@@ -221,6 +223,7 @@ export const DesignPage: React.FC = () => {
   useEffect(() => {
     if (!designPreset) return;
     const p = consumeDesignPreset();
+    if (p?.brief) setBrief(p.brief);
     const item = p?.item;
     if (!item) return;
     void (async () => {
@@ -419,7 +422,8 @@ export const DesignPage: React.FC = () => {
   return (
     <div className="h-full flex min-h-0">
       {/* ------------------------------- controls ------------------------------- */}
-      <div className="w-[410px] shrink-0 border-r border-line/70 flex flex-col min-h-0">
+      <div className="relative shrink-0 border-r border-line/70 flex flex-col min-h-0" style={{ width: side.width }} data-testid="side-panel">
+        <SideResizer w={side} label="the designer panel" />
         <div className="p-5 pb-3 shrink-0">
           <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-inset border border-line/70">
             {([['design', '1 · Design'], ['text', '2 · Text']] as const).map(([id, label]) => (

@@ -8,7 +8,7 @@ def start(p,w=1700,h=1000):
     pg.goto('http://localhost:4173/'); pg.wait_for_timeout(1200)
     return b,pg,errs
 def editor(pg):
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200)
 # builds a doc: gradient background image + a red square image layer; returns nothing
 SETUP="""()=>{const e=window.__editor;const D=e.doc.constructor;const d=new D(400,300,'t');
 const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);return c};

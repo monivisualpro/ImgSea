@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.add_init_script("(()=>{const o=window.studio;const ed=new Proxy(o.editor,{get:(t,k)=>k==='exportFile'?(async a=>{window.__saved=a;return {ok:true,path:'x'}}):t[k]});window.studio=new Proxy(o,{get:(t,k)=>k==='editor'?ed:t[k]})})()")
     pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
     E=lambda js: pg.evaluate("()=>{const e=window.__editor;const d=e.doc;return "+js+"}")
     run=lambda i: (pg.evaluate("(i)=>window.__registry.run(i)", i), pg.wait_for_timeout(700))
     def dlg(vals):
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     s=idb(); ok('snapshot stored with name and content', s and s['len']>100, s)
     E("(e.dirty=false,1)"); pg.wait_for_timeout(7500); ok('after saving (not dirty) the recovery copy is removed', idb() is None, idb())
     E("(e.markDirty(),1)"); pg.evaluate('()=>window.__editor.autosaveNow()')
-    pg.reload(); pg.wait_for_timeout(2500); pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(2500)
+    pg.reload(); pg.wait_for_timeout(2500); pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(2500)
     d=pg.get_by_role('dialog'); d.wait_for(timeout=8000); ok('on start the app offers to recover', 'Recover unsaved work' in d.inner_text() or d.get_by_text('Recover unsaved work?').count()>0, d.inner_text()[:160])
     d.get_by_label('What to do',exact=True).select_option('later'); d.get_by_role('button',name='Continue',exact=True).click(); pg.wait_for_timeout(500)
     ok('Ask me again later keeps the copy', idb() is not None)

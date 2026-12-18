@@ -13,5 +13,6 @@ These need a running dev server (`npx vite --port 4174`), `pip install playwrigh
 | `tests/browser/pen-phase3.py` | Pen pressure with synthetic pen events: size/opacity, curve, eraser end, Pen settings dialog. |
 | `tests/browser/batchgrid-phase4.py` | Batch Prompt grid: cells, filter, size, click to preview, old list gone, axe. |
 | `tests/browser/menutree-phase1b.py` | Nested menus: submenus, keyboard, every old command still reachable, axe with a menu open. |
+| `tests/browser/layout-phase1-3.py` | New header (Prompt, Create, Edit, Gallery, Models), Create row with Thumbnail Designer and Batch Prompt, Prompt placeholder page. |
 
 The unit tests (`npm test`) need none of this. `npm test` stops at the first failing file; `tests/sdEngine.test.cjs` needs a system C library new enough for the downloaded engine, so on an old system run the other files one by one.

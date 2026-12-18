@@ -9,9 +9,11 @@ export interface BatchRow {
   error?: string;
   itemId?: string;           // gallery id of the result
   file?: string;             // saved path in the batch folder
+  src?: boolean;             // 'pictures' batches: this row has a starting picture (kept in memory, not saved)
+  name?: string;             // file name of that picture
 }
 
-export type BatchKind = 'images' | 'posters';
+export type BatchKind = 'images' | 'posters' | 'pictures';
 
 let n = 0;
 export const rowId = () => `r${Date.now().toString(36)}${(n++).toString(36)}`;

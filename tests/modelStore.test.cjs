@@ -74,7 +74,7 @@ server.listen(0, '127.0.0.1', async () => {
   st = (await store.listInstalled(root))['flux2-klein-4b'];
   check('complete model reports installed + paths for every component', st.state === 'installed' && ['diffusion', 'vae', 'llm'].every((k) => fs.existsSync(st.paths[k])));
   check('files byte-identical (SHA-256 verified by the engine)', sha(fs.readFileSync(st.paths.diffusion)) === sha(repos['leejet/FLUX.2-klein-4B-GGUF']['flux-2-klein-4b-Q8_0.gguf']));
-  check('no .part files left', !fs.readdirSync(path.join(root, model.id), { recursive: true }).some((f) => /\.part/.test(f)));
+  check('no .part files left', !fs.readdirSync(root, { recursive: true }).some((f) => /\.part/.test(f)));
 
   // damage: delete one file -> partial again, repair by downloading again
   fs.rmSync(st.paths.vae);
@@ -87,7 +87,7 @@ server.listen(0, '127.0.0.1', async () => {
 
   // switch quantization: old file removed, new one downloaded
   await store.download({ root, model, choices: { quants: { diffusion: 'Q4_0' } } });
-  const files = fs.readdirSync(path.join(root, model.id, 'diffusion'));
+  const files = fs.readdirSync(path.join(root, 'diffusion_models'));
   check('switching to Q4_0 replaces the Q8_0 file (no wasted disk)', files.join() === 'flux-2-klein-4b-Q4_0.gguf', files.join());
   check('disk usage reported', (await store.diskUsage(root)) > 5 * MB);
 

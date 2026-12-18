@@ -175,5 +175,5 @@ export function depthMetadata(o: { model: string; sha256?: string; date: string;
 
 /** Same facts as key/value pairs for PNG text chunks. */
 export function depthMetadataFields(o: { model: string; sha256?: string; date: string; normalization: string; edits: string }): Record<string, string> {
-  return { Software: 'Local AI Image Studio (Moni Visual Pro)', Model: o.model, 'Checkpoint SHA-256': o.sha256 ?? 'unknown', Created: o.date, Normalization: o.normalization, Edits: o.edits, Note: 'Relative depth (near = bright), not metric distance.' };
+  return { Software: 'ImgSea | Local AI Image Studio (Moni Visual Pro)', Model: o.model, 'Checkpoint SHA-256': o.sha256 ?? 'unknown', Created: o.date, Normalization: o.normalization, Edits: o.edits, Note: 'Relative depth (near = bright), not metric distance.' };
 }

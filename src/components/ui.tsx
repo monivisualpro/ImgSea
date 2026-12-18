@@ -78,6 +78,9 @@ export const Slider: React.FC<{ label?: string; value: number; min: number; max:
 
 export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string; wide?: boolean; children: React.ReactNode }> = ({ open, onClose, title, wide, children }) => {
   const box = React.useRef<HTMLDivElement>(null);
+  // Keep the latest onClose in a ref so re-renders (e.g. progress ticks) don't re-run the effect and yank focus/scroll to the top.
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
@@ -85,7 +88,7 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string
     // Move focus into the dialog (first control, else the dialog itself) and give it back to where it was on close.
     const t = window.setTimeout(() => { const el = box.current?.querySelector<HTMLElement>(FOCUSABLE); (el ?? box.current)?.focus(); }, 0);
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key === 'Escape') { closeRef.current(); return; }
       if (e.key !== 'Tab' || !box.current) return;
       const els = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null);
       if (!els.length) { e.preventDefault(); return; }
@@ -95,7 +98,7 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string
     };
     window.addEventListener('keydown', h);
     return () => { window.clearTimeout(t); window.removeEventListener('keydown', h); before?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>

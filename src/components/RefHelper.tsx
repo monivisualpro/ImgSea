@@ -2,7 +2,7 @@ import React from 'react';
 import { cx } from './ui';
 import { REF_MEMORY_NOTE, REF_PRESETS, missingRefMentions } from '../editor/refEdit';
 
-/** Quick prompts and warnings for editing with several pictures (shared by Create and the AI Editor). */
+/** Quick prompts and warnings for editing with several pictures (shared by Create and the Edit tab). */
 export const RefHelper: React.FC<{ count: number; max: number; prompt: string; onPrompt: (p: string) => void; modelName?: string }> = ({ count, max, prompt, onPrompt, modelName }) => {
   const missing = missingRefMentions(prompt, count);
   return (

@@ -1,4 +1,4 @@
-/** Brand kit for the Thumbnail Creator: up to 8 saved colours and one heading + one body font.
+/** Brand kit for the Thumbnail Designer: up to 8 saved colours and one heading + one body font.
  *  Applying only changes text layers' fill colour (solid) and font id. Pure functions; storage is injected. */
 import type { DesignDoc, LogoCorner, LogoSpec, TextLayer } from '../design/types.ts';
 export interface BrandKit { colors: string[]; headingFont: string; bodyFont: string; logo?: LogoSpec }   // font: 'keep' = leave layers alone

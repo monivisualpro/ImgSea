@@ -1,5 +1,5 @@
 /**
- * Realism / quality options shared by Create and the Thumbnail Creator. Pure functions, unit tested (tests/quality.test.mjs).
+ * Realism / quality options shared by Create and the Thumbnail Designer. Pure functions, unit tested (tests/quality.test.mjs).
  * These map to real engine features: a second "refine" pass (hires fix), VAE decode mode and the scheduler.
  */
 import type { Hires, ModelPreset, VaeMode } from '../types/studio';

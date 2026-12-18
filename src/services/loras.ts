@@ -23,3 +23,16 @@ export function addLora(list: LoraEntry[], path: string): LoraEntry[] {
 }
 /** What goes to the engine: switched-on entries only, strongest limit MAX_ACTIVE. */
 export const activeLoras = (list: LoraEntry[]) => list.filter(e => e.on).map(e => ({ path: e.path, multiplier: e.strength }));
+
+/** The four LoRA drop-down slots: which file (path, or '') each slot holds. */
+export const SLOT_KEY = 'studio.lora-slots';
+export function loadSlots(store?: Store): string[] {
+  try {
+    const raw = JSON.parse((store ?? localStorage).getItem(SLOT_KEY) || '[]');
+    const a = Array.isArray(raw) ? raw.map(x => (typeof x === 'string' && isLoraFile(x) ? x : '')) : [];
+    const seen = new Set<string>(); const out = a.slice(0, MAX_ACTIVE).map(p => (p && !seen.has(p) ? (seen.add(p), p) : ''));
+    while (out.length < MAX_ACTIVE) out.push('');
+    return out;
+  } catch { return Array(MAX_ACTIVE).fill(''); }
+}
+export function saveSlots(slots: string[], store?: Store) { try { (store ?? localStorage).setItem(SLOT_KEY, JSON.stringify(slots)); } catch { /* storage blocked */ } }

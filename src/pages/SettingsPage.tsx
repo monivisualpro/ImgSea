@@ -1,9 +1,16 @@
+import { UpdateDetails } from '../components/UpdateDetails';
+import type { UpdateCheck } from '../types/studio';
 import React, { useEffect, useState } from 'react';
 import { studio } from '../services/studio';
 import type { StudioApi } from '../types/studio';
 import { useStudio } from '../state/StudioContext';
 import { Button, Card, Chip, Field, TransferPanel, cx, inputCls } from '../components/ui';
 import { formatBytes } from '../utils/format';
+import { useChatSetup } from '../state/useChatSetup';
+import { ChatEngineCard } from '../components/chat/ChatEngineCard';
+import { WorkspaceCard } from '../components/WorkspaceCard';
+import { EngineVersions } from '../components/EngineVersions';
+import { HealthCard } from '../components/HealthCard';
 
 const Section: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
   <Card className="p-5 space-y-4">
@@ -15,6 +22,44 @@ const Section: React.FC<{ title: string; hint?: string; children: React.ReactNod
   </Card>
 );
 
+const UpdatesSection: React.FC = () => {
+  const { settings, patchSettings, update, setUpdate, skipUpdate } = useStudio();
+  const api = window.studio!;
+  const [url, setUrl] = useState(settings?.updateUrl || '');
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<UpdateCheck | null>(null);
+  const [ver, setVer] = useState('');
+  useEffect(() => { void api.app.info().then(i => setVer(i.version)); }, [api]);
+  const check = async () => {
+    setBusy(true); setRes(null);
+    if (url.trim() !== (settings?.updateUrl || '')) await patchSettings({ updateUrl: url.trim() });
+    const r = await api.app.checkUpdate();
+    setRes(r); setBusy(false);
+    if (r.ok && r.newer) setUpdate(r); else if (r.ok) setUpdate(null);
+  };
+  const shown = res && res.ok && res.newer ? res : null;
+  return (
+    <Section title="Updates" hint="Looks for a newer version. Nothing is downloaded or installed automatically: you read what is new and open the download link yourself.">
+      <div className="space-y-3 text-xs text-dim">
+        <div>You have version <b className="text-ink" data-testid="update-current">{ver || '…'}</b>.</div>
+        <Field label="Update address (leave empty to use the standard one)">
+          <div className="flex gap-2">
+            <input className={cx(inputCls, 'flex-1')} data-testid="update-url" value={url} placeholder="https://monivisualpro.web.app/updates/imgsea/latest.json" onChange={e => setUrl(e.target.value)} spellCheck={false} />
+            <Button size="sm" data-testid="update-reset" disabled={!url && !settings?.updateUrl} onClick={() => { setUrl(''); void patchSettings({ updateUrl: '' }); }}>Reset</Button>
+          </div>
+        </Field>
+        <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-onstart" checked={settings?.updateOnStart !== false} onChange={e => void patchSettings({ updateOnStart: e.target.checked })} />Check quietly when the app starts (at most every 12 hours; nothing happens when offline)</label>
+        <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-pre" checked={Boolean(settings?.updatePrerelease)} onChange={e => void patchSettings({ updatePrerelease: e.target.checked })} />Also tell me about pre-release versions</label>
+        <Button size="sm" variant="primary" data-testid="update-check" disabled={busy} onClick={() => void check()}>{busy ? 'Checking…' : 'Check for updates'}</Button>
+        {res && !res.ok && <div role="alert" className="text-[#FF8A8A]" data-testid="update-error">{res.error}</div>}
+        {res && res.ok && !res.newer && <div role="status" className="text-ink" data-testid="update-none">You are up to date (version {res.current}).</div>}
+        {shown && <div role="status" className="rounded-[12px] border border-accent/40 bg-raised/60 p-3"><UpdateDetails info={shown} onOpen={u => void api.app.openExternal(u)} onSkip={() => { skipUpdate(shown.latest); setRes(null); }} /></div>}
+        {!shown && update && <div className="rounded-[12px] border border-accent/40 bg-raised/60 p-3" data-testid="update-from-start"><UpdateDetails info={update} onOpen={u => void api.app.openExternal(u)} onSkip={() => skipUpdate(update.latest)} /></div>}
+      </div>
+    </Section>
+  );
+};
+
 const Seg: React.FC<{ value: string; options: [string, string][]; onChange: (v: string) => void }> = ({ value, options, onChange }) => (
   <div className="flex gap-1 p-1 rounded-[12px] bg-inset border border-line/70">
     {options.map(([id, label]) => <button key={id} onClick={() => onChange(id)} className={cx('flex-1 py-1.5 rounded-[8px] text-[11px] font-semibold', value === id ? 'bg-raised text-accent' : 'text-faint hover:text-ink')}>{label}</button>)}
@@ -22,7 +67,7 @@ const Seg: React.FC<{ value: string; options: [string, string][]; onChange: (v: 
 );
 
 export const SettingsPage: React.FC = () => {
-  const { engine, refreshEngine, engineProgress, hw, settings, patchSettings, toast } = useStudio();
+  const { engine, refreshEngine, engineProgress, hw, settings, patchSettings, toast, setPage } = useStudio();
   const [variant, setVariant] = useState('auto');
   const [token, setToken] = useState('');
   const [net, setNet] = useState<{ name: string; host: string; ok: boolean; ms: number; error?: string }[] | null>(null);
@@ -30,6 +75,7 @@ export const SettingsPage: React.FC = () => {
   const [devices, setDevices] = useState<{ backend: string; name: string }[]>([]);
   const [update, setUpdate] = useState<{ latest: string | null; updateAvailable: boolean } | null>(null);
   const [customPath, setCustomPath] = useState('');
+  const chatSetup = useChatSetup();
 
   useEffect(() => { void refreshEngine(); }, [refreshEngine]);
   useEffect(() => { if (engine?.installed && studio) void studio.engine.devices().then(setDevices); }, [engine?.installed?.tag]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,6 +104,12 @@ export const SettingsPage: React.FC = () => {
     <div className="h-full overflow-auto p-6">
       <div className="max-w-[900px] mx-auto space-y-5">
         <h1 className="text-xl font-bold text-ink">Environment</h1>
+
+        <UpdatesSection />
+
+        <Section title="Health check" hint="Looks at your graphics card and driver, the engines and the free disk space, and tells you what to fix.">
+          <HealthCard onAction={a => { if (a.kind === 'install-variant' && a.which === 'image' && a.variant) { setVariant(a.variant); toast('Pick "Install engine" in Image engine below. Your current build is kept for rollback.', 'ok'); } else if (a.kind === 'install-variant') toast('Install the recommended chat engine below. Your current build is kept for rollback.', 'ok'); else toast('Use the engine sections below.', 'ok'); }} />
+        </Section>
 
         {/* ----------------------------- engine ----------------------------- */}
         <Section title="Image engine" hint="stable-diffusion.cpp does the drawing. It is one small download: no Python, no PyTorch.">
@@ -112,6 +164,17 @@ export const SettingsPage: React.FC = () => {
               {installing ? <Button variant="warn" onClick={() => void api.engine.pause()}>Pause</Button> : <Button variant="primary" onClick={() => void install()}>{paused ? 'Resume' : 'Install engine'}</Button>}
             </div>
           )}
+          <EngineVersions which="image" refreshKey={engine.installed?.tag + String(engine.installed?.variant)} onChanged={() => void refreshEngine()} />
+        </Section>
+
+        {/* ---------------------------- chat engine ---------------------------- */}
+        <Section title="Chat engine (Prompt tab)" hint="llama.cpp runs the language model that writes your prompts. Separate from the image engine; it never runs at the same time as an image model unless you choose 'Keep both loaded'.">
+          <ChatEngineCard engine={chatSetup.engine} progress={chatSetup.engineProgress} refresh={chatSetup.refresh} />
+          <EngineVersions which="chat" refreshKey={JSON.stringify(chatSetup.engine?.installed ?? null)} onChanged={() => void chatSetup.refresh()} />
+          <div className="mt-3 text-xs text-dim">Chat models (ready to use, recommended downloads, locate a file) are in <button className="text-accent hover:underline" onClick={() => setPage('models')}>Models</button>.</div>
+          <div className="mt-3 flex gap-2">
+            {chatSetup.runtime.state === 'ready' && <Button size="sm" onClick={async () => { await api.chat.unload(); await chatSetup.refresh(); }}>Unload chat model (free GPU memory)</Button>}
+          </div>
         </Section>
 
         {/* ---------------------------- performance ---------------------------- */}
@@ -137,6 +200,10 @@ export const SettingsPage: React.FC = () => {
         )}
 
         {/* ------------------------------- storage ------------------------------ */}
+        <Section title="Workspace folder" hint="Keep everything in one place, for example on a big drive.">
+          <WorkspaceCard onChanged={() => void refreshEngine()} />
+        </Section>
+
         <Section title="Storage">
           {(['modelsPath', 'outputsPath'] as const).map(k => (
             <Field key={k} label={k === 'modelsPath' ? 'Model files (large)' : 'Generated images'}>

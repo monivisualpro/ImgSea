@@ -1,0 +1,40 @@
+# v38: Add my own model > From a link (Hugging Face / GitHub): look up, choose parts, add (mocked window.studio).
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from playwright.sync_api import sync_playwright
+from h import ok, report
+MOCK=open('mock.js').read()
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
+    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(900)
+    pg.get_by_role('button',name='+ Add my own model').click(); pg.wait_for_timeout(300)
+    ok('the dialog offers "From a link" next to "Files on this computer"', pg.get_by_test_id('src-link').count()==1 and pg.get_by_test_id('src-files').count()==1)
+    pg.get_by_test_id('src-link').click(); pg.wait_for_timeout(200)
+    ok('the link form is shown and the file form is hidden', pg.get_by_test_id('link-form').count()==1 and pg.get_by_test_id('import-add').count()==0)
+    pg.get_by_test_id('link-url').fill('nonsense'); pg.get_by_test_id('link-lookup').click(); pg.wait_for_timeout(300)
+    ok('a bad link gives a plain error', 'does not look like' in pg.get_by_test_id('link-error').inner_text())
+    pg.get_by_test_id('link-url').fill('https://huggingface.co/o/cool'); pg.get_by_test_id('link-url').press('Enter'); pg.wait_for_timeout(400)
+    ok('Enter looks the link up', pg.evaluate('window.__lookedUp')=='https://huggingface.co/o/cool')
+    rows=pg.get_by_test_id('link-files').locator('li')
+    ok('all four model files are listed with sizes', rows.count()==4 and '4.' in rows.nth(0).inner_text())
+    parts=[rows.nth(i).get_by_test_id('link-part').input_value() for i in range(4)]
+    ok('the likely files are preselected, the duplicate VAE and the LoRA are not', parts==['diffusion','vae','skip','skip'], parts)
+    ok('the name is filled in from the repository', pg.get_by_test_id('link-name').input_value()=='Cool Model')
+    ok('the total counts only the chosen files', pg.get_by_test_id('link-total').inner_text().startswith('2 files'), pg.get_by_test_id('link-total').inner_text())
+    rows.nth(2).get_by_test_id('link-part').select_option('vae'); pg.wait_for_timeout(150)
+    ok('two files with the same job block Add', pg.get_by_test_id('link-add').is_disabled())
+    rows.nth(2).get_by_test_id('link-part').select_option('skip'); pg.wait_for_timeout(150)
+    rows.nth(0).get_by_test_id('link-part').select_option('vae'); pg.wait_for_timeout(150)
+    ok('no main model blocks Add', pg.get_by_test_id('link-add').is_disabled())
+    rows.nth(0).get_by_test_id('link-part').select_option('diffusion'); rows.nth(1).get_by_test_id('link-part').select_option('vae'); pg.wait_for_timeout(150)
+    pg.get_by_test_id('link-edit').check(); pg.get_by_test_id('link-name').fill('Cool Edit')
+    pg.get_by_test_id('link-add').click(); pg.wait_for_timeout(500)
+    a=pg.evaluate('window.__linkAdded')
+    ok('Add sends the name, the two chosen files and their parts', a and a['name']=='Cool Edit' and [f['part'] for f in a['files']]==['diffusion','vae'] and a['repo']=='o/cool', a)
+    ok('the edit flag is sent', a and a['edit']==True)
+    ok('the dialog closes after adding', pg.get_by_test_id('link-form').count()==0)
+    ok('no script errors', not errs, errs)
+    b.close()
+report()

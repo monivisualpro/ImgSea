@@ -22,16 +22,34 @@ def audit(pg, label):
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1600, 'height': 1000})
     pg.add_init_script(MOCK); pg.goto(URL); pg.wait_for_timeout(2500)
-    for t in ['Create', 'Thumbnail Creator', 'AI Editor', 'Gallery', 'Models']:
-        pg.get_by_role('tab', name=t).first.click(); pg.wait_for_timeout(1200); audit(pg, t)
+    for t in ['Prompt', 'Create', 'Edit', 'Gallery', 'Models']:
+        pg.get_by_role('tab', name=t, exact=True).first.click(); pg.wait_for_timeout(1200); audit(pg, t)
+    pg.get_by_role('tab', name='Prompt', exact=True).first.click(); pg.wait_for_timeout(800)
+    pg.get_by_label('Message', exact=True).fill('a rainy street'); pg.get_by_test_id('send').click(); pg.wait_for_selector('[data-testid=prompt-card]', timeout=8000); pg.wait_for_timeout(400); audit(pg, 'Prompt chat with a prompt card')
+    pg.get_by_test_id('ratio-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt ratio menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('mode-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt Ask first / Automatic menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('plus-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt + menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('style-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt style menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('palette-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt palette menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('templates-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt templates menu'); pg.keyboard.press('Escape')
+    pg.get_by_test_id('saved-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt saved list'); pg.get_by_test_id('saved-button').click()
+    pg.get_by_label('Message', exact=True).fill('/'); pg.wait_for_timeout(300); audit(pg, 'Prompt slash menu'); pg.get_by_label('Message', exact=True).fill('')
+    pg.get_by_test_id('model-pill').click(); pg.wait_for_timeout(400); audit(pg, 'Prompt Choose Models dialog'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.get_by_test_id('skills-button').click(); pg.wait_for_timeout(300); audit(pg, 'Prompt skills bar')
+    pg.get_by_role('button', name='Prompt settings').click(); pg.wait_for_timeout(500)
+    for st in ['General', 'Skills']:
+        pg.get_by_role('tab', name=st, exact=True).click(); pg.wait_for_timeout(300); audit(pg, 'Prompt settings / ' + st)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.get_by_role('tab', name='Create').first.click()
-    for t in ['Image to Image', 'Batch Prompt']:
+    for t in ['Image to Image', 'Thumbnail Designer', 'Batch Prompt']:
         pg.get_by_role('tab', name=t).first.click(); pg.wait_for_timeout(1000); audit(pg, 'Create / ' + t)
+        if t == 'Batch Prompt':
+            pg.get_by_test_id('write-with-chat').click(); pg.wait_for_timeout(500); audit(pg, 'Batch / Write prompts with chat'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.get_by_role('tab', name='Models').first.click(); pg.get_by_role('tab', name='Environment').first.click(); pg.wait_for_timeout(800); audit(pg, 'Environment')
-    pg.get_by_role('tab', name='Thumbnail Creator').click(); pg.wait_for_timeout(800)
+    pg.get_by_role('tab', name='Create', exact=True).first.click(); pg.get_by_role('tab', name='Thumbnail Designer', exact=True).click(); pg.wait_for_timeout(800)
     for st in ['1 · Design', '2 · Text']:
         pg.get_by_role('button', name=st).first.click(); pg.wait_for_timeout(400); audit(pg, 'Thumbnail ' + st)
-    pg.get_by_role('tab', name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(600); audit(pg, 'Editor with a picture')
+    pg.get_by_role('tab', name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(600); audit(pg, 'Editor with a picture')
     pg.evaluate("()=>window.__registry.run('window-float-layers')"); pg.wait_for_timeout(500); audit(pg, 'Editor with a floating panel')
     pg.locator('[data-testid=panel-menu-layers]').click(); pg.wait_for_timeout(300); audit(pg, 'Floating panel menu open'); pg.keyboard.press('Escape'); pg.mouse.click(300, 600); pg.wait_for_timeout(300)
     pg.evaluate("()=>window.__registry.run('window-dock-all-floating')"); pg.evaluate("()=>window.__registry.run('window-panels-to-icons')"); pg.wait_for_timeout(500); audit(pg, 'Icon-only docks')

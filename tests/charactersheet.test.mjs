@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { buildSheetPrompt, isSheetLora, DEFAULT_VIEWS, SHEET_VIEWS, SHEET_STYLES } from '../src/utils/characterSheet.ts';
+let n = 0; const t = (_n, f) => { f(); n++; };
+const base = { subject: '', hasPicture: false, views: DEFAULT_VIEWS, style: 'keep', background: 'white' };
+t('text only: describes the character and the views', () => { const p = buildSheetPrompt({ ...base, subject: 'a red-haired knight in silver armour.' }); assert.match(p, /^Character reference sheet of a red-haired knight in silver armour,/); assert.match(p, /turnaround with full-body front view, side view and back view/); assert.match(p, /plain white background/); assert.match(p, /no text, no labels/); });
+t('picture: keeps the same character', () => { const p = buildSheetPrompt({ ...base, hasPicture: true }); assert.match(p, /^Create a character reference sheet of the character in the picture\. Keep exactly the same face/); assert.doesNotMatch(p, /\(\)/); });
+t('picture plus a note about the character', () => assert.match(buildSheetPrompt({ ...base, hasPicture: true, subject: 'a fox girl' }), /in the picture \(a fox girl\)\./));
+t('LoRA trigger words go first', () => assert.ok(buildSheetPrompt({ ...base, trigger: 'chsheet, ' }).startsWith('chsheet, Character reference sheet')));
+t('views are joined naturally and respect the selection', () => { const p = buildSheetPrompt({ ...base, views: ['face', 'palette'] }); assert.match(p, /close-up portraits of the face from the front and from the side and a colour palette strip/); assert.doesNotMatch(p, /turnaround/); });
+t('no views still gives a usable sheet', () => assert.match(buildSheetPrompt({ ...base, views: [] }), /from several angles/));
+t('style and labels options', () => { const p = buildSheetPrompt({ ...base, style: 'anime', labels: true }); assert.match(p, /anime/); assert.match(p, /short neat labels/); assert.doesNotMatch(p, /no labels/); });
+t('every style and view has text', () => { assert.ok(SHEET_VIEWS.every(v => v.text.length > 10)); assert.ok(SHEET_STYLES.slice(1).every(s => s.text.length > 10)); });
+t('finds a character sheet LoRA by name', () => { for (const x of ['flux-krea-character-sheet-v1', 'Character_Sheet', 'turnaround-lora', 'model sheet xl']) assert.ok(isSheetLora(x), x); for (const x of ['flux-multi-angles-v2', 'ink-style']) assert.ok(!isSheetLora(x), x); });
+console.log(`charactersheet: ${n} passed`);

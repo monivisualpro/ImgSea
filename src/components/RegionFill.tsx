@@ -7,10 +7,11 @@ import { makeCanvas } from '../editor/doc';
 import { dabMask, invertMask, maskIsEmpty, maskToRGBA, newMask, strokeSegment, type Mask } from '../editor/pixels';
 import { REMOVE_PROMPT } from '../editor/inpaint';
 import { expandMask, planExpand, type ExpandSide } from '../editor/outpaint';
-import { fillRegion } from '../editor/regionFill';
+import { fillRegion, EXPAND_EDIT_PROMPT } from '../editor/regionFill';
 import { getRemover } from '../editor/vision';
 import { ensureVision, pickRemover } from '../editor/visionEnsure';
 import { Button, Field, Slider, cx } from './ui';
+import { BeforeAfter } from './BeforeAfter';
 
 const MAX_SIDE = 2048;
 const SIDES: { id: ExpandSide; label: string }[] = [{ id: 'all', label: 'All sides' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'top', label: 'Top' }, { id: 'bottom', label: 'Bottom' }];
@@ -23,6 +24,7 @@ interface Props {
   prompt: string;
   negative: string;
   strength: number;
+  loras?: { path: string; multiplier: number }[];
   /** Non-empty when generation cannot start (engine/model missing). */
   blocker: string;
 }
@@ -31,7 +33,7 @@ interface Props {
  * Create ▸ Image to Image ▸ "Change an area" and "Expand picture".
  * Uses the editor's own inpaint/outpaint code (src/editor): paint a mask or pick a side, and only that part is redrawn.
  */
-export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negative, strength, blocker }) => {
+export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negative, strength, loras, blocker }) => {
   const { toast, gen, cancelGeneration, sendToEditor } = useStudio();
   const [base, setBase] = useState<HTMLCanvasElement | null>(null);
   const [rev, setRev] = useState(0);
@@ -42,7 +44,8 @@ export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negati
   const [side, setSide] = useState<ExpandSide>('all');
   const [amount, setAmount] = useState(256);
   const [working, setWorking] = useState<string | null>(null);
-  const [result, setResult] = useState<{ url: string; item?: GalleryItem } | null>(null);
+  const [result, setResult] = useState<{ url: string; before: string; item?: GalleryItem } | null>(null);
+  const [ba, setBa] = useState(false);
 
   /* load the picture (down-scaled so masks stay small and fast) */
   useEffect(() => {
@@ -118,20 +121,28 @@ export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negati
       const big = makeCanvas(pl.w, pl.h), bx = big.getContext('2d')!;
       bx.filter = 'blur(24px)'; bx.drawImage(base, 0, 0, pl.w, pl.h); bx.filter = 'none';   // soft colour under the new border so the model sees plausible context
       bx.drawImage(base, pl.offX, pl.offY);
-      image = big; m = expandMask(pl); str = 0.98;
+      image = big; m = expandMask(pl, 40); str = 0.98;
     } else if (!hasMask) { toast('Paint over the part you want to change first.', 'info'); return; }
     if (remove) { p = REMOVE_PROMPT; str = 1; neg = 'text, watermark, object, person'; }
     if (!p.trim()) { toast(kind === 'expand' ? 'Describe what the new area should contain.' : 'Describe what should appear in the painted area.', 'error'); return; }
     setWorking(remove ? 'Removing…' : kind === 'expand' ? 'Expanding…' : 'Redrawing the area…'); setResult(null);
     try {
       const api = requireStudio();
-      const r = await fillRegion(api, model, { image, mask: m, prompt: p, negative: neg, strength: str });
+      const useEdit = kind === 'expand' && !remove && (model.tasks || []).includes('edit');   // an editing model sees picture and border together
+      const r = await fillRegion(api, model, useEdit
+        ? { image, mask: m, prompt: EXPAND_EDIT_PROMPT(p), strength: str, loras, how: 'edit', grow: 0, feather: 12 }
+        : { image, mask: m, prompt: p, negative: neg, strength: str, loras, ...(kind === 'expand' ? { grow: 0, feather: 12 } : {}) });
       if (!r.ok) { if (r.error !== 'Cancelled.') toast(r.error, 'error'); return; }
       const out = makeCanvas(image.width, image.height), ox = out.getContext('2d')!;
       ox.drawImage(image, 0, 0); ox.drawImage(r.patch.canvas, r.patch.x, r.patch.y);
       const dataUrl = out.toDataURL('image/png');
+      // "before": the original at the same size and position inside the final frame (a dark border where the picture grew)
+      const bc = makeCanvas(image.width, image.height), bx2 = bc.getContext('2d')!;
+      bx2.fillStyle = '#000'; bx2.fillRect(0, 0, bc.width, bc.height);
+      if (kind === 'expand') { const pl2 = planExpand(base.width, base.height, side, amount); bx2.drawImage(base, pl2.offX, pl2.offY); } else bx2.drawImage(base, 0, 0);
+      const beforeUrl = bc.toDataURL('image/png');
       const saved = await api.editor.save({ dataUrl, prompt: p });
-      setResult({ url: dataUrl, item: saved.ok ? saved.item : undefined });
+      setBa(false); setResult({ url: dataUrl, before: beforeUrl, item: saved.ok ? saved.item : undefined });
       toast(saved.ok ? 'Done. Saved to your gallery.' : 'Done, but it could not be saved to the gallery.', saved.ok ? 'ok' : 'error');
     } catch (e) { toast(e instanceof Error ? e.message : String(e), 'error'); }
     finally { setWorking(null); }
@@ -199,10 +210,13 @@ export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negati
       {result && (
         <div className="space-y-2" data-testid="region-result">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">Result (saved to your gallery)</div>
-          <img src={result.url} alt="Result" className="rounded-[14px] border border-line max-h-[60vh] object-contain" />
+          {ba
+            ? <div className="rounded-[14px] border border-line bg-black h-[60vh]"><BeforeAfter className="w-full h-full" before={result.before} after={result.url} resetKey={result.url.length} /></div>
+            : <img src={result.url} alt="Result" className="rounded-[14px] border border-line max-h-[60vh] object-contain" />}
           <div className="flex gap-2 flex-wrap">
+            <Button size="sm" variant={ba ? 'primary' : 'ghost'} aria-pressed={ba} data-testid="region-ba" onClick={() => setBa(v => !v)}>Before | After</Button>
             <Button size="sm" variant="primary" onClick={keepEditing}>Keep working on this result</Button>
-            {result.item && <Button size="sm" onClick={() => sendToEditor({ item: result.item })}>Open in AI Editor</Button>}
+            {result.item && <Button size="sm" onClick={() => sendToEditor({ item: result.item })}>Open in Edit</Button>}
           </div>
         </div>
       )}

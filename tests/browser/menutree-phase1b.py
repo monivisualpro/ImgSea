@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1500,'height':950}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
     T=lambda t: pg.locator(f'[data-testid="{t}"]')
     top=pg.locator('[data-testid=menu-bar] > div > button[aria-haspopup=menu]').evaluate_all("els=>els.map(e=>e.textContent)")[:11]
     ok('menu bar order is File Edit Image Layer Type Select Filter AI View Window Help', top==['File','Edit','Image','Layer','Type','Select','Filter','AI','View','Window','Help'], top)

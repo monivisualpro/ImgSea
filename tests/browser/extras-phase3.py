@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.add_init_script("(()=>{try{window.print=()=>{window.top.__printed=(window.top.__printed||0)+1}}catch(e){}})()")
     pg.add_init_script("(()=>{const o=window.studio;if(!o)return;const ed=new Proxy(o.editor,{get:(t,k)=>k==='exportFile'?(async a=>{window.__saved=a;return {ok:true,path:'x.zip'}}):k==='projectOpen'?(async a=>({ok:true,json:window.__projJson,path:a&&a.path})):t[k]});window.studio=new Proxy(o,{get:(t,k)=>k==='editor'?ed:t[k]})})()")
     pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200); pg.evaluate(SETUP); pg.wait_for_timeout(300)
     E=lambda js: pg.evaluate("()=>{const e=window.__editor;const d=e.doc;return "+js+"}")
     run=lambda i: (pg.evaluate("(i)=>window.__registry.run(i)", i), pg.wait_for_timeout(600))
     def dlg(vals=None):

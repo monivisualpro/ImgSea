@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.on('dialog',lambda d:d.accept())
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
-    pg.get_by_role('tab',name='AI Editor').click(); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab',name='Edit',exact=True).click(); pg.wait_for_timeout(1200)
     def setup(): pg.evaluate(SETUP); pg.wait_for_timeout(300)
     run=lambda i: (pg.evaluate("(i)=>window.__registry.run(i)", i), pg.wait_for_timeout(250))
     def dlg(vals=None, okname='OK'):

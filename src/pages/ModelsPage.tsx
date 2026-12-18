@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ModelBuilder } from '../components/ModelBuilder';
 import { studio } from '../services/studio';
 import { useStudio } from '../state/StudioContext';
 import { Button, Card, Chip, Modal, TransferPanel, cx, inputCls, Field } from '../components/ui';
@@ -123,7 +124,11 @@ const DownloadDialog: React.FC<{ model: CatalogModel | null; onClose: () => void
         )}
 
         <div className="flex items-center justify-between pt-1">
-          <div className="text-dim">Total download: <b className="text-ink">{totalGB.toFixed(1)} GB</b> · resumable, files already on disk are kept{gated ? ' · needs a Hugging Face token' : ''}</div>
+          <div className="text-dim">
+            {(info?.reuse?.bytes || 0) > 0
+              ? <>New download: <b className="text-ink">{Math.max(0, totalGB - info!.reuse!.bytes / 1e9).toFixed(1)} GB</b> · {(info!.reuse!.bytes / 1e9).toFixed(1)} GB is already on your disk from another model and is reused (no second copy)</>
+              : <>Total download: <b className="text-ink">{totalGB.toFixed(1)} GB</b></>}
+            {' '}· resumable, files already on disk are kept{gated ? ' · needs a Hugging Face token' : ''}</div>
           <div className="flex gap-2">
             <Button onClick={onClose}>Cancel</Button>
             <Button variant="primary" disabled={loading || !info?.plan || (needsAck && !understood)} onClick={() => { onStart(model, choices); onClose(); }}>Download</Button>
@@ -136,32 +141,81 @@ const DownloadDialog: React.FC<{ model: CatalogModel | null; onClose: () => void
 
 /* --------------------------------- custom model dialog --------------------------------- */
 
+import { LinkImportForm } from '../components/LinkImportForm';
+
 const CustomDialog: React.FC<{ open: boolean; onClose: () => void; onAdded: () => void }> = ({ open, onClose, onAdded }) => {
   const { toast } = useStudio();
   const [name, setName] = useState('My model');
+  const [src, setSrc] = useState<'files' | 'link'>('files');
   const [type, setType] = useState<'single' | 'split'>('single');
+  const [mode, setMode] = useState<'copy' | 'move' | 'link'>('copy');
   const [files, setFiles] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState(false);
+  const [maxRefs, setMaxRefs] = useState(3);
+  const [busy, setBusy] = useState<{ done: number; total: number; name: string } | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const isBusy = !!busy;
+  useEffect(() => { if (isBusy) cancelRef.current?.focus(); }, [isBusy]);
+  const [err, setErr] = useState('');
+  useEffect(() => studio?.models.onImportProgress?.((p) => setBusy({ done: p.done, total: p.total, name: p.name })), []);
   const pick = async (key: string) => { const p = await studio?.app.selectModelFile(key); if (p) setFiles(f => ({ ...f, [key]: p })); };
-  const fields = type === 'single' ? [['model', 'Checkpoint (.safetensors / .ckpt / .gguf)']] : [['diffusion', 'Diffusion model (.gguf / .safetensors)'], ['vae', 'VAE (optional)'], ['llm', 'Text encoder / LLM (optional)'], ['llm_vision', 'Vision encoder (optional)'], ['clip_l', 'CLIP-L (optional)'], ['t5xxl', 'T5-XXL (optional)']];
+  const fields: [string, string, string][] = type === 'single'
+    ? [['model', 'Checkpoint (.safetensors / .ckpt / .gguf)', 'One file that holds everything.']]
+    : [['diffusion', 'Diffusion model (.gguf / .safetensors)', 'The main image model. Required.'], ['vae', 'VAE', 'Optional. Turns the result into a picture.'], ['llm', 'Text encoder / LLM', 'Optional. For example Qwen3 or Qwen2.5 (.gguf).'], ['llm_vision', 'Vision encoder', 'Optional. For models that also read pictures.'], ['clip_l', 'CLIP-L', 'Optional. Used by SD3, SDXL and FLUX.1 style models.'], ['clip_g', 'CLIP-G', 'Optional. Used by SDXL and SD3.'], ['t5xxl', 'T5-XXL', 'Optional. Used by FLUX.1, SD3, Chroma.'], ['tokenizer', 'Tokenizer file', 'Optional. Only for models whose page says they need one. GGUF text encoders already contain theirs.']];
   const required = type === 'single' ? ['model'] : ['diffusion'];
-  const ok = required.every(k => files[k]);
+  const ok = required.every(k => files[k]) && !busy;
+  const modes: [typeof mode, string, string][] = [['copy', 'Copy into the shared folders', 'Safest. Your original files stay where they are.'], ['move', 'Move into the shared folders', 'Saves disk space. The original is removed only after the copy is checked.'], ['link', 'Keep files where they are', 'Nothing is copied. Do not move or rename the files later.']];
+  const go = async () => {
+    setErr(''); setBusy({ done: 0, total: 1, name: '' });
+    const r = await studio!.models.importFiles({ name, files, mode, edit: edits, maxRefs });
+    setBusy(null);
+    if (r.ok) { toast(`Model added${r.reusedBytes ? ` (${(r.reusedBytes / 1e9).toFixed(1)} GB were already there and reused)` : ''}.`, 'ok'); onAdded(); onClose(); setFiles({}); }
+    else setErr(r.error || 'Could not add the model.');
+  };
   return (
-    <Modal open={open} onClose={onClose} title="Add my own model">
-      <div className="space-y-3 text-xs">
-        <div className="text-dim">Use model files you already have. Any model supported by the engine works (FLUX, SDXL, SD 1.x/3.x, Z-Image, Chroma and more).</div>
+    <Modal open={open} onClose={() => { if (!busy) onClose(); }} title="Add my own model">
+      <div className="space-y-3 text-xs" data-testid="import-dialog">
+        <div role="radiogroup" aria-label="Where the model comes from" className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-inset border border-line/70">
+          {([['files', 'Files on this computer'], ['link', 'From a link']] as const).map(([id, l]) => (
+            <button key={id} type="button" role="radio" aria-checked={src === id} disabled={Boolean(busy)} onClick={() => setSrc(id)} data-testid={`src-${id}`} className={cx('h-8 rounded-[9px] text-xs font-medium', src === id ? 'bg-accent/20 text-ink' : 'text-dim hover:text-ink')}>{l}</button>
+          ))}
+        </div>
+        {src === 'link' ? <LinkImportForm onAdded={() => { onAdded(); onClose(); }} /> : (<>
+        <div className="text-dim">Use model files you already have, for example from Hugging Face. The app puts each part in the right shared folder (diffusion_models, vae, text_encoders…). Any model the engine supports works (FLUX, SDXL, SD 1.x/3.x, Z-Image, Chroma and more).</div>
         <Field label="Name"><input value={name} onChange={e => setName(e.target.value)} className={inputCls} /></Field>
         <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-inset border border-line/70">
-          {([['single', 'One file'], ['split', 'Separate parts']] as const).map(([id, l]) => <button key={id} onClick={() => { setType(id); setFiles({}); }} className={cx('py-1.5 rounded-[8px] font-semibold', type === id ? 'bg-raised text-accent' : 'text-faint')}>{l}</button>)}
+          {([['single', 'One file'], ['split', 'Separate parts']] as const).map(([id, l]) => <button key={id} disabled={Boolean(busy)} onClick={() => { setType(id); setFiles({}); }} className={cx('py-1.5 rounded-[8px] font-semibold', type === id ? 'bg-raised text-accent' : 'text-faint')}>{l}</button>)}
         </div>
-        {fields.map(([key, label]) => (
+        {fields.map(([key, label, tip]) => (
           <Field key={key} label={label}>
-            <div className="flex gap-2"><div className={cx(inputCls, 'flex-1 truncate text-dim')}>{files[key] || 'No file chosen'}</div><Button size="sm" onClick={() => void pick(key)}>Browse…</Button></div>
+            <div className="flex gap-2"><div className={cx(inputCls, 'flex-1 truncate text-dim')} title={files[key]}>{files[key] || 'No file chosen'}</div>
+              <Button size="sm" disabled={Boolean(busy)} onClick={() => void pick(key)}>Browse…</Button>
+              {files[key] && <Button size="sm" disabled={Boolean(busy)} aria-label={`Clear ${label}`} onClick={() => setFiles(f => { const n = { ...f }; delete n[key]; return n; })}>Clear</Button>}</div>
+            <div className="text-[11px] text-faint pt-0.5">{tip}</div>
           </Field>
         ))}
-        <div className="flex justify-end gap-2 pt-1">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={!ok} onClick={async () => { const r = await studio?.models.addCustom({ name, files }); if (r?.ok) { toast('Model added.', 'ok'); onAdded(); onClose(); } }}>Add</Button>
+        <label className="flex items-start gap-2 rounded-[10px] border border-line/70 px-3 py-2 cursor-pointer" data-testid="import-edit-row">
+          <input type="checkbox" checked={edits} disabled={Boolean(busy)} onChange={e => setEdits(e.target.checked)} data-testid="import-edit" className="mt-0.5 accent-accent" />
+          <span><b className="text-ink">This model edits pictures by instruction</b><br /><span className="text-faint">Tick for editing models such as Qwen-Image Edit or FLUX.2 klein. Image to Image then offers "Edit by instruction". For Qwen-Image Edit also add its vision encoder (mmproj) under Separate parts.</span>
+            {edits && <span className="flex items-center gap-2 pt-1 text-dim">Pictures it accepts at once <input type="number" min={1} max={10} value={maxRefs} onChange={e => setMaxRefs(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} aria-label="Pictures it accepts at once" data-testid="import-maxrefs" className={cx(inputCls, 'w-16 py-1')} /></span>}</span>
+        </label>
+        <div role="radiogroup" aria-label="How to add the files" className="space-y-1">
+          {modes.map(([id, l, tip]) => (
+            <label key={id} className={cx('flex items-start gap-2 rounded-[10px] border px-3 py-2 cursor-pointer', mode === id ? 'border-[#36C8FF] bg-[#36C8FF]/10' : 'border-line/70')}>
+              <input type="radio" name="import-mode" checked={mode === id} disabled={Boolean(busy)} onChange={() => setMode(id)} data-testid={`import-${id}`} className="mt-0.5 accent-accent" />
+              <span><b className="text-ink">{l}</b><br /><span className="text-faint">{tip}</span></span>
+            </label>
+          ))}
         </div>
+        <div className="sticky bottom-0 -mx-1 px-1 pt-2 pb-1 bg-[var(--bg-panel)] border-t border-line/60 space-y-2" data-testid="import-footer">
+          {busy && <div role="status" className="space-y-1" data-testid="import-progress"><div className="h-2 rounded-full bg-inset overflow-hidden"><div className="h-full bg-accent" style={{ width: `${Math.min(100, Math.round((busy.done / Math.max(1, busy.total)) * 100))}%` }} /></div><div className="text-faint">{busy.name ? `Copying ${busy.name}… ` : 'Checking files… '}{Math.round((busy.done / Math.max(1, busy.total)) * 100)}%</div></div>}
+          {err && <div role="alert" className="text-[#FF8A8A]" data-testid="import-error">{err}</div>}
+          <div className="flex justify-end gap-2 pt-1">
+            {busy ? <button ref={cancelRef} type="button" className="px-3 py-1.5 rounded-lg border border-line bg-inset hover:bg-line/40" onClick={() => void studio?.models.importCancel()}>Cancel import</button> : <Button onClick={onClose}>Cancel</Button>}
+            <Button variant="primary" disabled={!ok} onClick={() => void go()} data-testid="import-add">Add</Button>
+          </div>
+        </div>
+        </>)}
       </div>
     </Modal>
   );
@@ -173,18 +227,69 @@ import { UpscalerModels } from '../components/UpscaleDialog';
 import { useUpscalers } from '../state/useUpscalers';
 import { useVision } from '../state/useVision';
 import { ModelCard as VisionCard } from '../components/editor/AiToolsDock';
+import { useChatSetup } from '../state/useChatSetup';
+import { ChatModelGrid } from '../components/chat/ChatModelGrid';
 
 export const ModelsPage: React.FC = () => {
   const { models, refreshModels, downloads, toast, settings, setPage } = useStudio();
   const [filter, setFilter] = useState<'all' | 'installed' | 'fits' | 'commercial'>('all');
   const [dialog, setDialog] = useState<CatalogModel | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [disk, setDisk] = useState<{ bytes: number; path: string } | null>(null);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const upscalers = useUpscalers();
   const vision = useVision();
+  const chatSetup = useChatSetup();
 
   useEffect(() => { if (studio) void studio.models.disk().then(setDisk); }, [models]);
+  const [cprob, setCprob] = useState<{ folder: string; rejected: { file: string; id?: string; problems: string[] }[] } | null>(null);
+  useEffect(() => { if (studio?.models.catalogProblems) void studio.models.catalogProblems().then(setCprob).catch(() => setCprob(null)); }, [models]);
+  const [lay, setLay] = useState<{ pending: number; savedBytes: number; movedBytes: number; models: number; canUndo: boolean } | null>(null);
+  const [layBusy, setLayBusy] = useState<string | null>(null);
+  const loadLay = () => { if (studio?.models.layoutState) void studio.models.layoutState().then(setLay).catch(() => setLay(null)); };
+  useEffect(loadLay, [models]);
+  useEffect(() => studio?.models.onLayoutProgress?.((p) => setLayBusy(`Moving files… ${p.done} of ${p.total}`)), []);
+  const organise = async () => {
+    if (!lay || !window.confirm(`Move ${lay.pending} model files from ${lay.models} models into shared folders (diffusion_models, vae, text_encoders, llm…)?\n\nFiles that two models both have are kept once${lay.savedBytes ? ` (frees ${(lay.savedBytes / 1e9).toFixed(1)} GB)` : ''}. Nothing is downloaded. You can undo this afterwards. Models that are loaded will be unloaded first.`)) return;
+    setLayBusy('Moving files…');
+    const r = await studio!.models.layoutApply(); setLayBusy(null);
+    toast(r.ok ? `Done: ${r.done} files organised.` : (r.error || 'Could not organise the models.'), r.ok ? 'ok' : 'error'); loadLay(); await refreshModels();
+  };
+  const undoLay = async () => {
+    if (!window.confirm('Put the files back into one folder per model?')) return;
+    setLayBusy('Putting files back…'); const r = await studio!.models.layoutUndo(); setLayBusy(null);
+    toast(r.ok ? `Restored ${r.restored} files.` : (r.error || 'Could not undo.'), r.ok ? 'ok' : 'error'); loadLay(); await refreshModels();
+  };
+
+  // Models the owner already has on disk: found by file name, marked installed where they are (nothing is copied or moved).
+  const [findBusy, setFindBusy] = useState(false);
+  const [found, setFound] = useState<{ folder?: string; scanned: number; unfinished: number; list: { id: string; name: string; files: string[] }[] } | null>(null);
+  useEffect(() => {
+    if (!studio?.models.adoptAuto) return;
+    let alive = true;
+    void studio.models.adoptAuto().then(async r => {
+      if (alive && r.ok && r.adopted && r.adopted.length) { toast(`Found ${r.adopted.length} model${r.adopted.length > 1 ? 's' : ''} you already have: ${r.adopted.map(a => a.name).join(', ')}.`, 'ok'); await refreshModels(); }
+    }).catch(() => { /* the button below still works */ });
+    return () => { alive = false; };
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  const findModels = async () => {
+    const folder = await studio!.app.selectFolder();
+    if (!folder) return;
+    setFindBusy(true);
+    const r = await studio!.models.adoptPreview({ folder });
+    setFindBusy(false);
+    if (!r.ok) { toast(r.error || 'Could not look through that folder.', 'error'); return; }
+    setFound({ folder, scanned: r.scanned || 0, unfinished: (r.unfinished || []).length, list: r.found || [] });
+  };
+  const useFound = async () => {
+    if (!found) return;
+    setFindBusy(true);
+    const r = await studio!.models.adoptApply({ folder: found.folder, ids: found.list.map(f => f.id) });
+    setFindBusy(false); setFound(null);
+    toast(r.ok ? `${(r.adopted || []).length} model${(r.adopted || []).length === 1 ? '' : 's'} added. Your files were not moved.` : (r.error || 'Could not add them.'), r.ok ? 'ok' : 'error');
+    await refreshModels();
+  };
 
   const shown = useMemo(() => models.filter(m => (
     filter === 'installed' ? m.state === 'installed' : filter === 'fits' ? m.fit.level === 'great' || m.fit.level === 'ok' : filter === 'commercial' ? m.license.commercial : true
@@ -200,7 +305,7 @@ export const ModelsPage: React.FC = () => {
   };
 
   const remove = async (m: CatalogModel) => {
-    if (!window.confirm(`Delete ${m.name} from your computer? You can download it again later.`)) return;
+    if (!window.confirm(m.adopted ? `Remove ${m.name} from the list? Your model files stay where they are; this only forgets them.` : `Delete ${m.name} from your computer? You can download it again later.`)) return;
     await (m.custom ? studio!.models.removeCustom(m.id) : studio!.models.remove(m.id));
     await refreshModels();
   };
@@ -214,9 +319,42 @@ export const ModelsPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           {disk && <span className="text-[11px] text-faint">{formatBytes(disk.bytes)} used · <button className="hover:text-accent underline" onClick={() => void studio?.app.reveal(disk.path)}>open folder</button></span>}
+          <Button size="sm" data-testid="find-models" disabled={findBusy} title="Look through a folder for models you already downloaded and use them where they are (nothing is copied or moved)" onClick={() => void findModels()}>{findBusy ? 'Looking…' : 'Find models I already have'}</Button>
+          <Button size="sm" data-testid="open-builder" title="Build a model from separate parts, each from its own link, with licence and tags" onClick={() => setBuilderOpen(true)}>+ Build a model from parts</Button>
           <Button size="sm" onClick={() => setCustomOpen(true)}>+ Add my own model</Button>
+          <Button size="sm" data-testid="open-catalog-folder" title="Drop a .json model description here to add a downloadable model without an app update" onClick={() => void studio?.models.openCatalogFolder?.()}>Model descriptions folder</Button>
         </div>
       </div>
+
+      {cprob && Array.isArray(cprob.rejected) && cprob.rejected.length > 0 && (
+        <div role="alert" className="rounded-[14px] border border-[#FF8A8A]/50 bg-raised/50 px-4 py-3 text-xs text-dim space-y-1" data-testid="catalog-problems">
+          <div><b className="text-ink">{cprob.rejected.length} model description{cprob.rejected.length > 1 ? 's' : ''} in <code>catalog.d</code> {cprob.rejected.length > 1 ? 'were' : 'was'} ignored:</b></div>
+          {cprob.rejected.map((r, i) => <div key={i}><code>{r.file}</code>{r.id ? <> ({r.id})</> : null}: {r.problems.join('; ')}</div>)}
+        </div>
+      )}
+      {found && (
+        <div role="region" aria-label="Models found" className="rounded-[14px] border border-accent/40 bg-raised/50 px-4 py-3 text-xs text-dim space-y-2" data-testid="found-box">
+          {found.list.length ? <>
+            <div><b className="text-ink">Found {found.list.length} model{found.list.length > 1 ? 's' : ''}</b> in <code>{found.folder}</code> (looked at {found.scanned} files). They will be used where they are: nothing is copied, moved or deleted.</div>
+            <ul className="space-y-0.5">{found.list.map(f => <li key={f.id} data-testid={`found-${f.id}`}><b className="text-ink">{f.name}</b> <span className="text-faint">· {f.files.length} files</span></li>)}</ul>
+          </> : <div data-testid="found-none"><b className="text-ink">No new models found</b> in <code>{found.folder}</code> (looked at {found.scanned} files). Models are recognised by their file name, for example <code>flux2-vae.safetensors</code> or <code>Qwen3-4B-Q4_K_M.gguf</code>. If yours has another name, use <b>+ Add my own model</b>.{found.unfinished ? <> {found.unfinished} model{found.unfinished > 1 ? 's have' : ' has'} an unfinished download; open its card and press Download to finish it.</> : null}</div>}
+          <div className="flex gap-2">
+            {found.list.length > 0 && <Button size="sm" variant="primary" data-testid="found-use" disabled={findBusy} onClick={() => void useFound()}>Use {found.list.length > 1 ? 'them' : 'it'}</Button>}
+            <Button size="sm" data-testid="found-close" onClick={() => setFound(null)}>{found.list.length ? 'Not now' : 'Close'}</Button>
+          </div>
+        </div>
+      )}
+      {lay && (lay.pending > 0 || lay.canUndo) && (
+        <div className="rounded-[14px] border border-line bg-raised/50 px-4 py-3 flex flex-wrap items-center gap-3 text-xs text-dim" data-testid="layout-banner">
+          <span className="grow min-w-[240px]">{lay.pending > 0
+            ? <><b className="text-ink">Shared folders.</b> {lay.pending} files in {lay.models} model folders can move into ComfyUI-style folders (<code>diffusion_models</code>, <code>vae</code>, <code>text_encoders</code>, <code>llm</code>). {lay.savedBytes > 0 ? <>Duplicates are kept once: frees <b className="text-ink">{(lay.savedBytes / 1e9).toFixed(1)} GB</b>. </> : null}New downloads already go there.</>
+            : <><b className="text-ink">Shared folders are on.</b> Models share their files in <code>diffusion_models</code>, <code>vae</code>, <code>text_encoders</code> and <code>llm</code>.</>}</span>
+          {layBusy ? <span className="text-accent" role="status">{layBusy}</span> : <>
+            {lay.pending > 0 && <Button size="sm" variant="primary" data-testid="layout-apply" onClick={() => void organise()}>Organise now</Button>}
+            {lay.canUndo && <Button size="sm" data-testid="layout-undo" onClick={() => void undoLay()}>Undo</Button>}
+          </>}
+        </div>
+      )}
 
       {settings && !settings.hasToken && <div className="text-[11px] text-faint">Some repositories need a free Hugging Face token. Add it in <button className="text-accent hover:underline" onClick={() => setPage('settings')}>Environment</button> if a download says it needs permission.</div>}
 
@@ -257,6 +395,7 @@ export const ModelsPage: React.FC = () => {
                   <>
                     <Button size="sm" variant="primary" onClick={() => setPage('create')}>Use</Button>
                     {!m.custom && <Button size="sm" onClick={() => setDialog(m)}>Change version</Button>}
+                    {m.custom && <label className="flex items-center gap-1.5 text-[11px] text-dim cursor-pointer" title="Turn on if this model can edit pictures from an instruction (Qwen-Image Edit, FLUX.2 klein…)"><input type="checkbox" className="accent-accent" checked={m.tasks.includes('edit')} data-testid={`edit-toggle-${m.id}`} onChange={async e => { await studio!.models.updateCustom({ id: m.id, edit: e.target.checked, maxRefs: m.maxRefs ?? 3 }); await refreshModels(); toast(e.target.checked ? 'Edit by instruction is now on for this model.' : 'Edit by instruction is off.', 'ok'); }} />Edits by instruction</label>}
                     <Button size="sm" variant="danger" onClick={() => void remove(m)}>Delete</Button>
                   </>
                 ) : m.custom ? (
@@ -273,6 +412,14 @@ export const ModelsPage: React.FC = () => {
         })}
       </div>
 
+      <div className="space-y-2 pt-2" data-testid="chat-models-section">
+        <div>
+          <h2 className="text-base font-bold text-ink">Chat models (Prompt tab)</h2>
+          <div className="text-xs text-dim">Language models that write and improve your prompts. Models you already downloaded for FLUX.2, Z-Image or Qwen Edit show up here by themselves. The chat engine that runs them is in Models ▸ Environment.</div>
+        </div>
+        <ChatModelGrid ready={chatSetup.ready} recommended={chatSetup.recommended} progress={chatSetup.modelProgress} refresh={chatSetup.refresh} />
+      </div>
+
       <div className="space-y-2 pt-2">
         <div>
           <h2 className="text-base font-bold text-ink">Upscalers</h2>
@@ -284,7 +431,7 @@ export const ModelsPage: React.FC = () => {
       <div className="space-y-2 pt-2" data-testid="editor-helpers">
         <div>
           <h2 className="text-base font-bold text-ink">Editor AI helpers</h2>
-          <div className="text-xs text-dim">Small models used by the AI Editor for object selection and background removal. They run on this computer. They also download automatically the first time you use those tools, so this is optional.</div>
+          <div className="text-xs text-dim">Small models used by the Edit tab for object selection and background removal. They run on this computer. They also download automatically the first time you use those tools, so this is optional.</div>
         </div>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
           {vision.models.map(m => <VisionCard key={m.id} m={m} v={vision} />)}
@@ -292,6 +439,7 @@ export const ModelsPage: React.FC = () => {
       </div>
 
       <DownloadDialog model={dialog} onClose={() => setDialog(null)} onStart={(m, c) => void start(m, c)} />
+      <ModelBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} onAdded={() => void refreshModels()} />
       <CustomDialog open={customOpen} onClose={() => setCustomOpen(false)} onAdded={() => void refreshModels()} />
     </div>
   );

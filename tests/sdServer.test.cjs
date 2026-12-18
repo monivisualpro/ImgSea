@@ -84,6 +84,16 @@ const good = { diffusion: '/m/d.gguf', vae: '/m/v.safetensors', llm: '/m/l.gguf'
   await srv.stop();
 
   // REAL sd-server binary: bad / missing model files
+  // LoRA: an engine build that only knows <lora:name:strength> prompt tags still works (the list form is tried first, tags once after a 400)
+  check('server args carry the loras folder', cat.buildServerArgs(klein, good, { port: 1, loraDir: '/models/loras' }).join(' ').includes('--lora-model-dir /models/loras'));
+  process.env.MOCK_LORA_TAGS_ONLY = '1';
+  const srvL = new SdServer({ emit: () => {}, command: process.execPath, prefixArgs: [MOCK] });
+  await launch(srvL, klein, good);
+  const lf = path.join(os.tmpdir(), `my-style-${process.pid}.safetensors`); fs.writeFileSync(lf, 'x');
+  const rl = await srvL.generate(cat.buildGenerateRequest(klein, { prompt: 'a cat', steps: 2, loras: [{ path: lf, multiplier: 0.7 }] }));
+  const sentL = JSON.parse(fs.readFileSync(dump, 'utf8'));
+  check('LoRA retry: tags-only engine accepts the second try', rl && rl.images && rl.images.length === 1 && !sentL.lora && sentL.prompt.includes(`<lora:my-style-${process.pid}:0.7>`), sentL.prompt);
+  await srvL.stop('test'); fs.rmSync(lf, { force: true }); delete process.env.MOCK_LORA_TAGS_ONLY;
   const real = '/tmp/sdcpp/bin/sd-server';
   if (fs.existsSync(real)) {
     const rs = new SdServer({});
