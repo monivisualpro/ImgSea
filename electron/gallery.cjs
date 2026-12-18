@@ -73,7 +73,8 @@ class Gallery {
     fs.renameSync(tmp, this.indexPath);
   }
 
-  async add(png, meta) {
+  /** `source` (optional Buffer): the picture an edit / image-to-image started from, kept so Before | After still works later. */
+  async add(png, meta, source) {
     const now = new Date();
     const day = now.toISOString().slice(0, 10);
     const dir = path.join(this.outputsDir(), day);
@@ -90,7 +91,14 @@ class Gallery {
       const jpg = this.makeThumb(png);
       if (jpg) { await fsp.mkdir(this.thumbsDir, { recursive: true }); thumb = path.join(this.thumbsDir, `${id}.jpg`); await fsp.writeFile(thumb, jpg); }
     } catch { thumb = null; }
-    const item = { id, file, thumb, createdAt: now.toISOString(), favorite: false, bytes: png.length, ...meta };
+    let srcFile = null;
+    try {
+      if (source && source.length) {
+        const ext = source[0] === 0xff ? 'jpg' : 'png';
+        await fsp.mkdir(this.thumbsDir, { recursive: true }); srcFile = path.join(this.thumbsDir, `${id}.src.${ext}`); await fsp.writeFile(srcFile, source);
+      }
+    } catch { srcFile = null; }
+    const item = { id, file, thumb, srcFile, hasSource: Boolean(srcFile), createdAt: now.toISOString(), favorite: false, bytes: png.length, ...meta };
     this.items.unshift(item);
     this.save();
     return item;
@@ -102,7 +110,7 @@ class Gallery {
     if (favorites) rows = rows.filter((i) => i.favorite);
     if (modelId) rows = rows.filter((i) => i.modelId === modelId);
     if (q) rows = rows.filter((i) => `${i.prompt} ${i.negative || ''} ${i.modelName || ''}`.toLowerCase().includes(q));
-    return { total: rows.length, items: rows.slice(offset, offset + limit).map(({ file, thumb, ...rest }) => rest) };
+    return { total: rows.length, items: rows.slice(offset, offset + limit).map(({ file, thumb, srcFile, ...rest }) => rest) };
   }
 
   find(id) { return this.items.find((i) => i.id === id) || null; }
@@ -116,7 +124,7 @@ class Gallery {
   async remove(ids, deleteFiles = true) {
     const set = new Set(ids);
     for (const it of this.items.filter((i) => set.has(i.id))) {
-      if (deleteFiles) { await fsp.rm(it.file, { force: true }); if (it.thumb) await fsp.rm(it.thumb, { force: true }); }
+      if (deleteFiles) { await fsp.rm(it.file, { force: true }); if (it.thumb) await fsp.rm(it.thumb, { force: true }); if (it.srcFile) await fsp.rm(it.srcFile, { force: true }); }
     }
     this.items = this.items.filter((i) => !set.has(i.id));
     this.save();

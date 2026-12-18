@@ -30,7 +30,7 @@ npm run electron:dev        # Windows: double-click START-WINDOWS.bat
 
 ## Poster & Thumbnail designer (new)
 
-Header tab -> **Thumbnail Creator**. Text-to-Image and Image-to-Image on the Create page are unchanged.
+Header tab -> **Thumbnail Designer**. Text-to-Image and Image-to-Image on the Create page are unchanged.
 
 1. **Design**: pick a format (YouTube thumbnail, posters 2:3 / 3:4 / A4, Instagram, Story, X / Facebook / LinkedIn / YouTube banners),
    describe the picture, optionally drop a photo of a person (the FLUX.2 klein editing models keep their face and clothes), press **Generate background**.
@@ -63,7 +63,7 @@ Header ▸ **Create** ▸ **Batch Prompt**. Two modes: **Plain images** and **Po
 
 ## Editor (layers, masks, AI compositing)
 
-Open the **AI Editor** tab at the top, or press *Open in Editor* on any gallery image.
+Open the **Edit tab** tab at the top, or press *Open in Editor* on any gallery image.
 
 ### Create ▸ Image to Image: four ways to use a picture
 
@@ -71,10 +71,10 @@ Open the **AI Editor** tab at the top, or press *Open in Editor* on any gallery 
 
 - *Change an area*: paint over a part of the picture, write what should be there (or press *Remove painted area*). Only that area is redrawn and blended back; the result is saved to the gallery.
 - *Expand picture*: choose a side (or all sides) and how many pixels to add; the new border is drawn to match.
-- Both need an Image → Image model (FLUX.2 [klein], Z-Image, SDXL, …). Results can be kept working on or opened in the AI Editor.
+- Both need an Image → Image model (FLUX.2 [klein], Z-Image, SDXL, …). Results can be kept working on or opened in the Edit tab.
 
 ### Hindi, Urdu and English text (v25)
-Image models cannot be relied on to spell Hindi or Urdu. In the Thumbnail Creator the app draws every non-Latin text layer itself (any model), with bundled Devanagari and Nastaliq/Naskh fonts; Hindi and Urdu templates are included. On the Create page, make the picture first, then use "Add text (poster / thumbnail)". OCR check reads English, Arabic, Urdu and Hindi offline.
+Image models cannot be relied on to spell Hindi or Urdu. In the Thumbnail Designer the app draws every non-Latin text layer itself (any model), with bundled Devanagari and Nastaliq/Naskh fonts; Hindi and Urdu templates are included. On the Create page, make the picture first, then use "Add text (poster / thumbnail)". OCR check reads English, Arabic, Urdu and Hindi offline.
 
 ### Accessibility (v25)
 Audited with axe-core on every page (0 violations), palette contrast >= 4.5:1, dialogs trap focus, visible keyboard focus. Not tested with real screen readers. Run `python3 tests/a11y/axe-audit.py` (see `tests/browser/README.md`).
@@ -106,9 +106,9 @@ Not included: Freeform Pen and Curvature Pen, snapping, path export to SVG, and 
 
 ### The interface
 
-The app uses one dark-navy layout with five header tabs: **Create · Thumbnail Creator · AI Editor · Gallery · Models**. **Create** has sub-tabs **Text to Image · Image to Image · Batch Prompt** (only the selected one is shown). **Models** has sub-tabs **Models** (download / manage, with licence and usage info on every model) and **Environment** (engine, folders, token, memory settings). There is no gear icon and no status pill in the header.
+The app uses one dark-navy layout with five header tabs: **Prompt · Create · Edit · Gallery · Models**. **Create** has sub-tabs **Text to Image · Image to Image · Thumbnail Designer · Batch Prompt** (only the selected one is shown). **Models** has sub-tabs **Models** (download / manage, with licence and usage info on every model) and **Environment** (engine, folders, token, memory settings). There is no gear icon and no status pill in the header.
 
-Inside the AI Editor:
+Inside the Edit tab:
 
 - **Menu bar** (File, Edit, Image, Layer, Select, Filter, AI, View, Window, Help) built from the same command list as the keyboard shortcuts. Items that cannot run right now are greyed out; there are no dead menu items (a test enforces this). The zoom dropdown is on the right.
 - **Options bar** with Undo/Redo, the active tool's options, Save and Export. **Toolbar** with grouped tools (flyouts) and foreground/background colours.
@@ -265,3 +265,8 @@ Open any image in the Gallery (or the Design page, for a finished poster/thumbna
 
 ---
 Developed by **Moni Visual Pro**.
+
+
+## Prompt tab (chat)
+
+Main process: `electron/chat.cjs` (controller), `llamaServer.cjs` (runs and talks to llama-server, SSE streaming), `llamaEngine.cjs` (finds and installs the official llama.cpp build), `chatModels.cjs/.json` (reused, recommended and located models), `chatStore.cjs` (chat sessions as JSON files), `skills.cjs` and `electron/skills/` (SKILL.md folders). Renderer: `src/pages/PromptPage.tsx`, `src/components/chat/*`, `src/services/chat/*`, `src/state/useChatSetup.ts`. Tests: `tests/chat-engine.test.cjs`, `chat-engine-assets.test.cjs`, `chat-controller.test.cjs`, `chat-agent.test.mjs`, `tests/browser/prompt-chat.py` (mock llama server in `tests/mock-llama-server.cjs`).

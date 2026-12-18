@@ -6,19 +6,19 @@ author: "Developed by Moni Visual Pro"
 
 # 1. Read this first
 
-**Local AI Image Studio** is a desktop program that makes pictures, posters and thumbnails with AI **on your own computer**. Your prompts and pictures are not sent to any server. After the one-time downloads (the image engine and the models you choose) it works without internet.
+**ImgSea | Local AI Image Studio** is a desktop program that makes pictures, posters and thumbnails with AI **on your own computer**. Your prompts and pictures are not sent to any server. After the one-time downloads (the image engine and the models you choose) it works without internet.
 
 It has five main areas, the tabs along the top:
 
 | Tab | What it is for |
 |---|---|
-| **Create** | Make pictures from a written description (Text to Image), change a picture you already have (Image to Image), or make many pictures from a list (Batch Prompt). |
-| **Thumbnail Creator** | Make a YouTube thumbnail, poster, social post or print page: an AI background plus sharp, editable text on top. |
-| **AI Editor** | A layered picture editor with a classic layout: layers, masks, brushes, selections, filters, type, vector paths and AI tools. |
+| **Prompt** | A chat with a local language model that writes prompts for your image model. It knows each model's prompting advice (skills), can look at pictures you attach, and can send the finished prompt to Create, the Thumbnail Designer or Edit, or draw it right there. See chapter 9A. |
+| **Create** | A second row of tabs: **Text to Image** (make pictures from a description), **Image to Image** (change a picture you already have), **Thumbnail Designer** (YouTube thumbnail, poster, social post or print page: an AI background plus sharp, editable text on top) and **Batch Prompt** (many pictures from a list). |
+| **Edit** | A layered picture editor with a classic layout: layers, masks, brushes, selections, filters, type, vector paths and AI tools. |
 | **Gallery** | Everything you have made, with search, favourites, preview and re-use. |
-| **Models** | Download, switch and delete the AI models. Also the small helper models used by the editor. |
+| **Models** | Download, switch and delete the AI models, plus **Environment** (engine, memory mode, storage). Also the small helper models used by the editor. |
 
-There is also **Settings** (install the engine, memory mode, storage).
+The old **Settings** page is now **Models → Environment** (install the engine, memory mode, storage).
 
 > **How sure is this guide?** Values such as steps, guidance and sizes come from the model data inside the app. System requirements are the minimums and recommendations stored in that same data. They were **not benchmarked on every PC**; where a figure is an estimate the guide says so.
 
@@ -27,13 +27,13 @@ There is also **Settings** (install the engine, memory mode, storage).
 | You want… | Do this | Typical result |
 |---|---|---|
 | A picture from an idea | Create → Text to Image | One to four images, 20 s to a few minutes each depending on your graphics card. |
-| A YouTube thumbnail with a big headline | Thumbnail Creator → format *YouTube thumbnail* | 1280×720 JPG under 2 MB, text spelled exactly as you typed. |
-| A poster in English, Hindi or Urdu | Thumbnail Creator, **Sharp text** mode | The picture is made by the AI, the letters are drawn by the app, so spelling is always right. |
+| A YouTube thumbnail with a big headline | Thumbnail Designer → format *YouTube thumbnail* | 1280×720 JPG under 2 MB, text spelled exactly as you typed. |
+| A poster in English, Hindi or Urdu | Thumbnail Designer, **Sharp text** mode | The picture is made by the AI, the letters are drawn by the app, so spelling is always right. |
 | 20 pictures or 20 posters from one list | Create → Batch Prompt | A numbered folder of images and a grid you can click through. |
 | Change the style or content of a photo | Create → Image to Image → *Restyle* or *Edit by instruction* | A new picture based on yours. |
 | Remove something or fill a gap | Image to Image → *Change an area* / editor *Generative Fill* | Only the painted area is redrawn. |
 | Make a picture bigger | Upscale (in the picture viewer, or AI → Upscale in the editor) | 2×–8× using a local upscaler. |
-| Print-ready A4/A5/A3/Letter | Thumbnail Creator → *Print* formats + bleed and crop marks | PDF with bleed, or a CMYK TIFF (bundled FOGRA39L Coated profile or your own .icc). |
+| Print-ready A4/A5/A3/Letter | Thumbnail Designer → *Print* formats + bleed and crop marks | PDF with bleed, or a CMYK TIFF (bundled FOGRA39L Coated profile or your own .icc). |
 | Cut a person out | Editor → *Remove Background* | Cut-out as a layer mask you can touch up. |
 | Draw by hand with a pressure pen | Editor → Brush tools, **Edit → Preferences → Pen & Tablet** | Strokes that get thicker or darker as you press harder. |
 
@@ -78,12 +78,12 @@ From the project folder: `npm install --legacy-peer-deps`, then `npm run build`,
 
 # 4. First ten minutes
 
-1. **Settings → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
+1. **Models → Environment → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
 2. **Models → pick a model → Download.** A good first choice is **FLUX.2 [klein] 4B** (fast, sharp, also edits pictures). The download is resumable: if the program closes, it continues where it stopped. A model counts as installed only when every file is complete.
 3. **Create → Text to Image.** Write what you want, press **Generate** (or Ctrl+Enter).
 4. Click the picture to open the viewer: arrows move through pictures, **Esc** closes.
 
-If you run out of memory: **Settings → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
+If you run out of memory: **Models → Environment → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
 
 # 5. Which values should I use?
 
@@ -163,7 +163,7 @@ Left panel, top to bottom:
 | Control | What it does |
 |---|---|
 | **Model** | The installed model to use. *Get more…* opens the Models page. |
-| **Prompt** | What you want. Be concrete: subject, place, light, style, camera. *Example* inserts a sample. Prompt helpers add style and quality phrases; **history** and **favourites** keep earlier prompts; **wildcards** let one prompt expand into many (`{red|blue}` style choices and word lists). Text typed in Hindi, Urdu, Arabic and other non-Latin scripts triggers a hint, because image models spell those poorly; use the Thumbnail Creator for such text. |
+| **Prompt** | What you want. Be concrete: subject, place, light, style, camera. *Example* inserts a sample. Prompt helpers add style and quality phrases; **history** and **favourites** keep earlier prompts; **wildcards** let one prompt expand into many (`{red|blue}` style choices and word lists). Text typed in Hindi, Urdu, Arabic and other non-Latin scripts triggers a hint, because image models spell those poorly; use the Thumbnail Designer for such text. |
 | **Negative prompt** | Things to avoid. Shown only for models that use it. |
 | **Style reference** | Optional pictures whose look (colours, lighting, texture) you want. Only for models that accept reference pictures. It works by prompt wording plus references, so results vary. |
 | **Structure reference** | One picture whose layout to keep (a sketch, an earlier poster). The app turns it into a line drawing locally and gives the model that. |
@@ -185,7 +185,7 @@ Four ways to use a picture:
 - **Change an area** — paint over a part, describe what should appear (or press *Remove painted area*). Only that area is redrawn and blended back.
 - **Expand picture** — add pixels on one or all sides; the new border is drawn to match.
 
-Change an area and Expand need an Image-to-Image model (klein, Z-Image, SDXL…). Results are saved to the gallery and can be opened in the AI Editor.
+Change an area and Expand need an Image-to-Image model (klein, Z-Image, SDXL…). Results are saved to the gallery and can be opened in the Edit tab.
 
 ## 6.3 Batch Prompt
 
@@ -199,13 +199,13 @@ Make many pictures (or posters) from a list. Two modes: **Plain images** and **P
 
 - The picture (or the reason it failed, or "making…"), its number and a status badge.
 - The prompt is editable right in the card (and Title / Subtitle in poster mode). Editing a finished card sets it back to *pending* so it will be made again.
-- **✕** removes the card. **Add text** (plain mode) or **Edit in Design** (poster mode) opens the picture in the Thumbnail Creator.
+- **✕** removes the card. **Add text** (plain mode) or **Edit in Design** (poster mode) opens the picture in the Thumbnail Designer.
 - **Click the picture** to open the full-size viewer. **← →** step through finished pictures in batch order, **Esc** closes. Failed and pending cards are skipped.
 - Above the grid: filter **All / Made / Failed**, a **Size** slider (the choice is remembered), **+ Add**, **Run everything again**, **Clear list**.
 
 Output: the gallery, and a numbered folder `Pictures/Local AI Image Studio/Batches/<batch-name>/001_…png, 002_…`.
 
-# 7. Thumbnail Creator
+# 7. Thumbnail Designer
 
 Make a picture and put real, editable text on it.
 
@@ -225,7 +225,7 @@ Image models cannot be trusted to spell Hindi or Urdu. So the app draws every no
 
 # 8. Gallery
 
-All pictures are listed newest first. **Search prompts**, **Filter by model**, mark favourites, **Select** several and **Delete**. Open a picture to see its prompt, seed and settings (they are also saved inside every PNG, so an old picture can be reopened and re-used). In the viewer: **Copy prompt**, **Save as…**, **Show in folder**, **Upscale (2×–8×)**, **Make seamless tile**, favourite, send to the Editor or the Thumbnail Creator, generate a depth map. *Load more* shows older pictures.
+All pictures are listed newest first. **Search prompts**, **Filter by model**, mark favourites, **Select** several and **Delete**. Open a picture to see its prompt, seed and settings (they are also saved inside every PNG, so an old picture can be reopened and re-used). In the viewer: **Copy prompt**, **Save as…**, **Show in folder**, **Upscale (2×–8×)**, **Make seamless tile**, favourite, send to the Editor or the Thumbnail Designer, generate a depth map. *Load more* shows older pictures.
 
 Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (illustrations), both BSD-3-Clause. They run on your PC.
 
@@ -238,15 +238,85 @@ Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (
 | Section | What it controls |
 |---|---|
 | **Image engine** | Install, engine version (channel), *Use my own engine*. |
+| **Chat engine (Prompt tab)** | Install the chat engine (llama.cpp), *Locate llama-server*, chat models, unload the chat model. |
 | **Performance & memory** | Memory mode: *Automatic*, *Low memory (slower)*, *Fast (needs lots of VRAM)*. *Unload the model when idle* (Never / 5 min / 15 min / 1 hour) frees VRAM for games. |
 | **Downloads** | Download speed limit, Hugging Face access token, connection test. |
 | **Storage** | Where pictures and models are kept. |
 | **This computer** | Detected processor, memory and graphics card. |
 | **Advanced** | Extra engine options. |
 
+# 9A. Prompt (the chat)
+
+The Prompt tab is a chat window. You describe an idea; a language model running **on your computer** answers with a ready-to-use prompt written for the image model you chose. Nothing is sent to a server after the downloads.
+
+## First-time setup
+
+1. **Chat engine.** Press **Install chat engine** (Prompt tab, or Models ▸ Environment ▸ *Chat engine*). It downloads the official llama.cpp build that fits your PC (NVIDIA CUDA, Vulkan for other graphics cards, Apple Metal, or CPU only) and checks that it starts. If the automatic choice does not work, pick another build in the list, or press **Locate llama-server** to use your own.
+2. **Chat model.** Models ▸ **Chat models** shows every chat model as a card (ready ones first, then recommended downloads) with size, licence, hardware note and picture support. Any of these work:
+   - A language model you **already downloaded** for an image model (FLUX.2 klein, Z-Image, Qwen-Image Edit) is offered automatically, so nothing is downloaded twice.
+   - **Recommended downloads** (Qwen3 4B and 8B for text; Qwen3-VL 4B and 8B if you want the chat to look at pictures). All are Apache-2.0.
+   - **Locate a model file** for any chat model in `.gguf` format (and its picture file, *mmproj*, if it has one).
+
+## Using it
+
+- Pick the **Chat model** and the **Image model** at the top. Skills written for your image model switch on by themselves.
+- Type your idea and press Enter. The answer contains a **prompt card**: edit the text, then use **Generate here**, **Open in Create**, **Thumbnail Designer**, **Edit** or **Copy**.
+- **Follow-ups work on the last card**: "make it darker", "shorter", "add the text 'SALE'".
+- **Attach pictures** (button, drag and drop, or paste). A model marked *sees pictures* describes them and can write a new prompt in the same style. A text-only model does not see them; the picture is still kept so you can send it to **Edit** as a reference.
+- **Stop** ends an answer early and keeps what was written. Chats are saved automatically; use the list on the left to search, reopen, export (Markdown) or delete them.
+
+> **Shared files.** If a new model needs a VAE or text encoder that another installed model already has, it is reused (hard link, no second copy). The download window shows how much is reused.
+
+## The top bar and the message box
+
+- The top bar is **icons only**; point at an icon to see its name: chats, load / unload, free VRAM, and on the right **Skills**, **Saved prompts**, **Settings**, **Gallery**. There are no model lists in the bar any more.
+- **Choose your models in the message box.** The model button on the right opens *Choose Models*: *Prompt Models* (chat) and *Image Models* in two columns. Click one, then **Save**.
+- **Plan or Agent.** *Plan* is for chatting and writing prompts only (nothing is drawn; the card says *Draw it in Agent mode*). *Agent* uses both: the prompt model writes the instruction and the image model draws or edits. The button shows the prompt model in Plan and the image model in Agent. With no prompt model installed, Agent draws straight from what you type.
+- The message box is one rounded box. **+** adds pictures, files or skills. Icons: shape pill, **Style**, **Palette**, **Templates**, **Keep seed** (lit when on), the **shield** (*Ask first* grey, *Automatic* cyan), then the model button, Plan | Agent and Send.
+- **Type "/"** in the box for a menu: add pictures or files, add from gallery, add a skill file, switch skills on or off, saved prompts. Keep typing to filter, use the arrows and Enter, Esc closes.
+- **Choose what happens to an attached picture.** Four choices appear above the box: *Edit by instruction*, *Restyle* (with a slider for how much may change), *Change an area* and *Expand picture* (the last two open Create > Image to Image because you paint or pick a side there).
+- **Before | After.** On a result, in the big viewer and in *Compare last two*: slide the line, zoom with the mouse wheel, move with the middle mouse button. Both pictures always stay exactly aligned.
+- **Editing a picture:** attach a picture and say what to change ("add a laptop in front of the girl"). The prompt card becomes an **Edit picture** card with a short instruction, and *Generate here* changes your picture and keeps its shape. A follow-up ("make the laptop silver") changes the last result. Use the card's **New picture / Edit picture** switch if the assistant guessed wrong. The image model must support Edit (FLUX.2 klein, Qwen-Image Edit, …); otherwise a warning is shown.
+
+## Pictures in the chat
+
+- **Click any picture** (a result, an attachment, or one in the gallery) to open it large: zoom with the wheel or slider, save, upscale, edit, copy its prompt. **Ask the chat to change this** puts it back in the message box.
+- **Drag** a picture from a result or from the gallery into the message box, or drop files from your computer, then say what to change ("make the sky orange"). Dropping a skill file (`.skill`, `SKILL.md`, a skills folder) adds the skill instead.
+- The **Gallery** button opens a strip on the right (drag its left edge to make it wider) with every generated picture (search, favourites, + to attach). While a picture is drawn it shows a **percentage, step and time left** there and in the chat, with Stop.
+- The **ratio pill** next to Send picks the picture shape (8:1 to 1:8, Auto, or *Like my picture*), the size (small, standard, large) and how many pictures per prompt (x1–x4). The chat is told the shape so it composes for it.
+- **Quick changes** (Shorter, More detail, Add title text, Different style, 3 variations), **Style** chips (and **+ My style** for your own), a colour **Palette**, guided **Templates**, **Keep seed**, **Save prompt** (Saved list at the top) and **Describe as a prompt** (for models that see pictures) save typing.
+- Under each result: **Draw again** (new seed), **Vary (subtle / strong)** and **Enhance +detail** (image-to-image from the last picture; the image model must have image-to-image), **Compare last two** (slider), **Download all**, and a heart to favourite a picture.
+
+## Ask first or Automatic
+
+The shield/lightning switch at the top is the safeguard. **Ask first** (default): nothing is drawn until you press *Generate here*. **Automatic**: a finished card is drawn at once and marked "automatic". Posters and pictures to edit still need the right image model and, for edits, an attached picture; the card tells you what is missing.
+
+## One model at a time
+
+Like ComfyUI, only one model sits in memory. While an image is drawn the chat model is unloaded; it loads again on your next message (the first answer after that is slower). **Free VRAM** unloads both. Settings ▸ Memory lets you keep both loaded if you have plenty of graphics memory.
+
+## Skills
+
+Add skills by dropping a `.skill` file, a `SKILL.md` or a folder on the Skills tab (or pressing the drop zone to browse). A skill is a folder with a `SKILL.md` text file. The bundled skills are short summaries of each model's official prompting page (FLUX.2 klein, Z-Image, Ovis-Image, MOSS-Image, Qwen-Image Edit, Chroma), each showing the **source link and the date it was read**, and whether it is official or community advice (SDXL and FLUX.1 are community practice: no vendor page was read). General skills: Thumbnail brief, Poster with exact text (English, Hindi, Urdu), Extract features from a picture, Edit-instruction rewriter, Negative-prompt helper. You can **add any folder of skills** (Settings ▸ Skills ▸ *Add a skills folder*), write your own, and switch skills on or off per chat with the *Skills* button. Skills are only read as text; nothing in them is ever run.
+
+## Batch Prompt with the chat
+
+Create ▸ Batch Prompt ▸ **Write with chat…**: describe one idea and how many prompts (up to 100). The chat model writes them, you review and edit them, then add them to the list. Nothing is drawn until you start the batch.
+
+## Prompt settings
+
+Generate from chat (Ask first / Automatic), memory mode, context size, answer length, creativity, GPU layers, your standing instructions, the chat-sessions folder, and an optional own llama-server.
+
+## Limits you should know
+
+- Small models (4B) sometimes ignore the card format or a skill. Say "write it as a prompt card" or use the 8B model.
+- Hindi and Urdu letters are often drawn wrongly by image models; the *Poster with exact text* skill tells the assistant to leave the text area empty and use the Thumbnail Designer for the letters.
+- Picture reading needs a *sees pictures* model. Pictures are shrunk to 1536 px for the chat.
+- This feature was tested with a stand-in chat server, not with a real model on a GPU. Speed, answer quality and the engine download should be checked on your computer.
+
 # 10. Pen tablet and pen pressure
 
-**What works.** In the AI Editor, a pen can control **brush size and opacity** by pressure. The program also reads **tilt**, treats the **pen's eraser end** as an eraser when the Brush is active, and uses the pen's high-rate points so fast strokes stay smooth. A mouse is never affected.
+**What works.** In the Edit tab, a pen can control **brush size and opacity** by pressure. The program also reads **tilt**, treats the **pen's eraser end** as an eraser when the Brush is active, and uses the pen's high-rate points so fast strokes stay smooth. A mouse is never affected.
 
 **Setup for your tablet**
 
@@ -260,7 +330,7 @@ Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (
 
 **Honest limits.** The pressure code was tested with simulated pen events, **not with a physical tablet**. Pressure that never reaches the browser layer (an old driver in mouse-emulation mode) cannot be fixed inside the app.
 
-# 11. The AI Editor
+# 11. Edit
 
 ## 11.1 Layout
 
@@ -350,7 +420,7 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 # 12. Where your files are
 
 - Pictures: the **Gallery** (inside the app's data folder), and batches also in `Pictures/Local AI Image Studio/Batches/`.
-- Models and engine: the folder shown in **Settings → Storage**.
+- Models and engine: the folder shown in **Models → Environment → Storage**.
 - Editor projects: wherever you save the `.lasproj`.
 - Generation settings are embedded in every PNG.
 
@@ -358,10 +428,10 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 
 | Problem | What to do |
 |---|---|
-| "Not enough memory" | Settings → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
-| Engine will not start | Settings → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
-| Downloads slow or stuck | Settings → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
-| Hindi/Urdu letters wrong in a picture | Use the Thumbnail Creator with **Sharp text**. |
+| "Not enough memory" | Models → Environment → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
+| Engine will not start | Models → Environment → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
+| Downloads slow or stuck | Models → Environment → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
+| Hindi/Urdu letters wrong in a picture | Use the Thumbnail Designer with **Sharp text**. |
 | Pen has no pressure | Chapter 10: enable Windows Ink and check the test pad. |
 | Pictures too slow | Use a distilled model (klein 4B, Z-Image Turbo), 768 size, 1 image at a time. |
 | Batch stopped | Three failures in a row stop it; read the red message on the failed card, fix it, press **Resume**. |
@@ -375,6 +445,26 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 - **Known limits.** Detached panel windows have not been exercised in the packaged Electron app on real machines. Pen pressure was tested with simulated events only. Vendor help pages could not be read while building, so classic editors behaviour was matched from general knowledge, not from the vendor's documents. The app uses no vendor assets or names.
 
 *Developed by Moni Visual Pro.*
+
+## Shared model folders (v35)
+
+Models no longer need a private copy of every file. New downloads go into folders like ComfyUI uses inside your models folder: `diffusion_models`, `checkpoints`, `vae`, `text_encoders` and `llm`. Each model keeps only a small list of the files it needs, so a VAE or text encoder that three models use is stored once. Deleting a model removes a shared file only when no other model needs it.
+
+Models you installed earlier keep working. Open **Models** and press **Organise now** to move them into the shared folders (identical files are merged, which frees disk space). **Undo** puts everything back. Loaded models are unloaded first.
+
+Where should the folder live? Not inside `C:\Program Files`: that folder is for the program itself, normal users cannot write to it, and updates or uninstalling can wipe it. Put models on your biggest drive, for example `D:\AI\Local AI Image Studio\models`, and choose it in Settings > Model files. `C:\ProgramData` is shared by all Windows users and works too, but it fills your system drive; the default (your user app-data folder) is fine for small setups.
+
+## Add your own models (v36)
+
+**Models > + Add my own model** now has a box for every part: checkpoint, or diffusion model plus VAE, text encoder, vision encoder, CLIP-L, CLIP-G, T5-XXL and a tokenizer file. Choose how the files are added:
+
+- **Copy into the shared folders** (default): the app copies each file into `diffusion_models`, `vae`, `text_encoders` and so on. Your originals stay.
+- **Move**: same, but each original is removed only after its copy is checked. Saves disk space.
+- **Keep files where they are**: nothing is copied; do not move or rename the files later.
+
+A file that is already in the shared folders is reused, so adding a second model with the same VAE costs no space. If a different file has the same name, the new one gets `__2`. There is a progress bar and a **Cancel import** button; a cancelled or failed import leaves nothing half-done. Removing an imported model deletes its files only if no other model uses them. Tokenizer files stay in the model's own folder (GGUF text encoders carry their own tokenizer, so most people leave this empty).
+
+**Model descriptions folder.** The button next to it opens `<models>/catalog.d`. Put a `.json` file there that describes a downloadable model (same fields as the built-in list: repo, files, defaults, licence) and it appears in the list after the next refresh, no app update needed. Files with mistakes are listed on the Models page with the reasons and skipped. Built-in models cannot be replaced.
 
 <div class="newpage"></div>
 

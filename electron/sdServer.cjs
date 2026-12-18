@@ -179,9 +179,20 @@ class SdServer {
     this.stageCb = onStage || null;
     try {
       stage({ stage: 'queued' });
-      const res = await fetch(`${base}/sdcpp/v1/img_gen`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+      const post = (b) => fetch(`${base}/sdcpp/v1/img_gen`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal });
+      let res = await post(body);
+      if (res.status === 400 && Array.isArray(body.lora) && body.lora.length) {
+        // Some engine builds want LoRAs as <lora:name:strength> tags in the prompt (found through --lora-model-dir) instead of the lora list: try that once.
+        const tags = body.lora.map((l) => `<lora:${require('path').basename(String(l.path), require('path').extname(String(l.path)))}:${Number(l.multiplier ?? 1)}>`).join(' ');
+        const { lora, ...rest } = body;
+        const retry = await post({ ...rest, prompt: `${rest.prompt || ''} ${tags}`.trim() });
+        if (retry.ok) res = retry; else res = new Response(await res.text(), { status: 400 });
+      }
       if (res.status === 429) throw new Error('The engine is busy with another image. Try again in a moment.');
-      if (!res.ok) throw new Error(`The engine rejected the request (HTTP ${res.status}): ${(await res.text()).slice(0, 200)}`);
+      if (!res.ok) {
+        const detail = (await res.text()).slice(0, 200);
+        throw new Error(`The engine rejected the request (HTTP ${res.status}): ${detail}${Array.isArray(body.lora) && body.lora.length ? ' (LoRAs were in this request: remove them to check whether a LoRA is the cause. A LoRA must be made for the same model family as the model, and must be in the loras folder.)' : ''}`);
+      }
       const submitted = await res.json();
       job.id = submitted.id;
       this.currentJob = job;

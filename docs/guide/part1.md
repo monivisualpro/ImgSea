@@ -12,13 +12,13 @@ It has five main areas, the tabs along the top:
 
 | Tab | What it is for |
 |---|---|
-| **Create** | Make pictures from a written description (Text to Image), change a picture you already have (Image to Image), or make many pictures from a list (Batch Prompt). |
-| **Thumbnail Creator** | Make a YouTube thumbnail, poster, social post or print page: an AI background plus sharp, editable text on top. |
-| **AI Editor** | A layered picture editor with a classic layout: layers, masks, brushes, selections, filters, type, vector paths and AI tools. |
+| **Prompt** | A chat with a local language model that writes prompts for your image model. It knows each model's prompting advice (skills), can look at pictures you attach, and can send the finished prompt to Create, the Thumbnail Designer or Edit, or draw it right there. See chapter 9A. |
+| **Create** | A second row of tabs: **Text to Image** (make pictures from a description), **Image to Image** (change a picture you already have), **Thumbnail Designer** (YouTube thumbnail, poster, social post or print page: an AI background plus sharp, editable text on top) and **Batch Prompt** (many pictures from a list). |
+| **Edit** | A layered picture editor with a classic layout: layers, masks, brushes, selections, filters, type, vector paths and AI tools. |
 | **Gallery** | Everything you have made, with search, favourites, preview and re-use. |
-| **Models** | Download, switch and delete the AI models. Also the small helper models used by the editor. |
+| **Models** | Download, switch and delete the AI models, plus **Environment** (engine, memory mode, storage). Also the small helper models used by the editor. |
 
-There is also **Settings** (install the engine, memory mode, storage).
+The old **Settings** page is now **Models → Environment** (install the engine, memory mode, storage).
 
 > **How sure is this guide?** Values such as steps, guidance and sizes come from the model data inside the app. System requirements are the minimums and recommendations stored in that same data. They were **not benchmarked on every PC**; where a figure is an estimate the guide says so.
 
@@ -27,13 +27,13 @@ There is also **Settings** (install the engine, memory mode, storage).
 | You want… | Do this | Typical result |
 |---|---|---|
 | A picture from an idea | Create → Text to Image | One to four images, 20 s to a few minutes each depending on your graphics card. |
-| A YouTube thumbnail with a big headline | Thumbnail Creator → format *YouTube thumbnail* | 1280×720 JPG under 2 MB, text spelled exactly as you typed. |
-| A poster in English, Hindi or Urdu | Thumbnail Creator, **Sharp text** mode | The picture is made by the AI, the letters are drawn by the app, so spelling is always right. |
+| A YouTube thumbnail with a big headline | Thumbnail Designer → format *YouTube thumbnail* | 1280×720 JPG under 2 MB, text spelled exactly as you typed. |
+| A poster in English, Hindi or Urdu | Thumbnail Designer, **Sharp text** mode | The picture is made by the AI, the letters are drawn by the app, so spelling is always right. |
 | 20 pictures or 20 posters from one list | Create → Batch Prompt | A numbered folder of images and a grid you can click through. |
 | Change the style or content of a photo | Create → Image to Image → *Restyle* or *Edit by instruction* | A new picture based on yours. |
 | Remove something or fill a gap | Image to Image → *Change an area* / editor *Generative Fill* | Only the painted area is redrawn. |
 | Make a picture bigger | Upscale (in the picture viewer, or AI → Upscale in the editor) | 2×–8× using a local upscaler. |
-| Print-ready A4/A5/A3/Letter | Thumbnail Creator → *Print* formats + bleed and crop marks | PDF with bleed, or a CMYK TIFF (bundled FOGRA39L Coated profile or your own .icc). |
+| Print-ready A4/A5/A3/Letter | Thumbnail Designer → *Print* formats + bleed and crop marks | PDF with bleed, or a CMYK TIFF (bundled FOGRA39L Coated profile or your own .icc). |
 | Cut a person out | Editor → *Remove Background* | Cut-out as a layer mask you can touch up. |
 | Draw by hand with a pressure pen | Editor → Brush tools, **Edit → Preferences → Pen & Tablet** | Strokes that get thicker or darker as you press harder. |
 
@@ -78,12 +78,12 @@ From the project folder: `npm install --legacy-peer-deps`, then `npm run build`,
 
 # 4. First ten minutes
 
-1. **Settings → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
+1. **Models → Environment → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
 2. **Models → pick a model → Download.** A good first choice is **FLUX.2 [klein] 4B** (fast, sharp, also edits pictures). The download is resumable: if the program closes, it continues where it stopped. A model counts as installed only when every file is complete.
 3. **Create → Text to Image.** Write what you want, press **Generate** (or Ctrl+Enter).
 4. Click the picture to open the viewer: arrows move through pictures, **Esc** closes.
 
-If you run out of memory: **Settings → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
+If you run out of memory: **Models → Environment → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
 
 # 5. Which values should I use?
 
@@ -163,7 +163,7 @@ Left panel, top to bottom:
 | Control | What it does |
 |---|---|
 | **Model** | The installed model to use. *Get more…* opens the Models page. |
-| **Prompt** | What you want. Be concrete: subject, place, light, style, camera. *Example* inserts a sample. Prompt helpers add style and quality phrases; **history** and **favourites** keep earlier prompts; **wildcards** let one prompt expand into many (`{red|blue}` style choices and word lists). Text typed in Hindi, Urdu, Arabic and other non-Latin scripts triggers a hint, because image models spell those poorly; use the Thumbnail Creator for such text. |
+| **Prompt** | What you want. Be concrete: subject, place, light, style, camera. *Example* inserts a sample. Prompt helpers add style and quality phrases; **history** and **favourites** keep earlier prompts; **wildcards** let one prompt expand into many (`{red|blue}` style choices and word lists). Text typed in Hindi, Urdu, Arabic and other non-Latin scripts triggers a hint, because image models spell those poorly; use the Thumbnail Designer for such text. |
 | **Negative prompt** | Things to avoid. Shown only for models that use it. |
 | **Style reference** | Optional pictures whose look (colours, lighting, texture) you want. Only for models that accept reference pictures. It works by prompt wording plus references, so results vary. |
 | **Structure reference** | One picture whose layout to keep (a sketch, an earlier poster). The app turns it into a line drawing locally and gives the model that. |
@@ -185,7 +185,7 @@ Four ways to use a picture:
 - **Change an area** — paint over a part, describe what should appear (or press *Remove painted area*). Only that area is redrawn and blended back.
 - **Expand picture** — add pixels on one or all sides; the new border is drawn to match.
 
-Change an area and Expand need an Image-to-Image model (klein, Z-Image, SDXL…). Results are saved to the gallery and can be opened in the AI Editor.
+Change an area and Expand need an Image-to-Image model (klein, Z-Image, SDXL…). Results are saved to the gallery and can be opened in the Edit tab.
 
 ## 6.3 Batch Prompt
 
@@ -199,13 +199,13 @@ Make many pictures (or posters) from a list. Two modes: **Plain images** and **P
 
 - The picture (or the reason it failed, or "making…"), its number and a status badge.
 - The prompt is editable right in the card (and Title / Subtitle in poster mode). Editing a finished card sets it back to *pending* so it will be made again.
-- **✕** removes the card. **Add text** (plain mode) or **Edit in Design** (poster mode) opens the picture in the Thumbnail Creator.
+- **✕** removes the card. **Add text** (plain mode) or **Edit in Design** (poster mode) opens the picture in the Thumbnail Designer.
 - **Click the picture** to open the full-size viewer. **← →** step through finished pictures in batch order, **Esc** closes. Failed and pending cards are skipped.
 - Above the grid: filter **All / Made / Failed**, a **Size** slider (the choice is remembered), **+ Add**, **Run everything again**, **Clear list**.
 
 Output: the gallery, and a numbered folder `Pictures/Local AI Image Studio/Batches/<batch-name>/001_…png, 002_…`.
 
-# 7. Thumbnail Creator
+# 7. Thumbnail Designer
 
 Make a picture and put real, editable text on it.
 
@@ -225,7 +225,7 @@ Image models cannot be trusted to spell Hindi or Urdu. So the app draws every no
 
 # 8. Gallery
 
-All pictures are listed newest first. **Search prompts**, **Filter by model**, mark favourites, **Select** several and **Delete**. Open a picture to see its prompt, seed and settings (they are also saved inside every PNG, so an old picture can be reopened and re-used). In the viewer: **Copy prompt**, **Save as…**, **Show in folder**, **Upscale (2×–8×)**, **Make seamless tile**, favourite, send to the Editor or the Thumbnail Creator, generate a depth map. *Load more* shows older pictures.
+All pictures are listed newest first. **Search prompts**, **Filter by model**, mark favourites, **Select** several and **Delete**. Open a picture to see its prompt, seed and settings (they are also saved inside every PNG, so an old picture can be reopened and re-used). In the viewer: **Copy prompt**, **Save as…**, **Show in folder**, **Upscale (2×–8×)**, **Make seamless tile**, favourite, send to the Editor or the Thumbnail Designer, generate a depth map. *Load more* shows older pictures.
 
 Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (illustrations), both BSD-3-Clause. They run on your PC.
 
@@ -238,15 +238,85 @@ Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (
 | Section | What it controls |
 |---|---|
 | **Image engine** | Install, engine version (channel), *Use my own engine*. |
+| **Chat engine (Prompt tab)** | Install the chat engine (llama.cpp), *Locate llama-server*, chat models, unload the chat model. |
 | **Performance & memory** | Memory mode: *Automatic*, *Low memory (slower)*, *Fast (needs lots of VRAM)*. *Unload the model when idle* (Never / 5 min / 15 min / 1 hour) frees VRAM for games. |
 | **Downloads** | Download speed limit, Hugging Face access token, connection test. |
 | **Storage** | Where pictures and models are kept. |
 | **This computer** | Detected processor, memory and graphics card. |
 | **Advanced** | Extra engine options. |
 
+# 9A. Prompt (the chat)
+
+The Prompt tab is a chat window. You describe an idea; a language model running **on your computer** answers with a ready-to-use prompt written for the image model you chose. Nothing is sent to a server after the downloads.
+
+## First-time setup
+
+1. **Chat engine.** Press **Install chat engine** (Prompt tab, or Models ▸ Environment ▸ *Chat engine*). It downloads the official llama.cpp build that fits your PC (NVIDIA CUDA, Vulkan for other graphics cards, Apple Metal, or CPU only) and checks that it starts. If the automatic choice does not work, pick another build in the list, or press **Locate llama-server** to use your own.
+2. **Chat model.** Models ▸ **Chat models** shows every chat model as a card (ready ones first, then recommended downloads) with size, licence, hardware note and picture support. Any of these work:
+   - A language model you **already downloaded** for an image model (FLUX.2 klein, Z-Image, Qwen-Image Edit) is offered automatically, so nothing is downloaded twice.
+   - **Recommended downloads** (Qwen3 4B and 8B for text; Qwen3-VL 4B and 8B if you want the chat to look at pictures). All are Apache-2.0.
+   - **Locate a model file** for any chat model in `.gguf` format (and its picture file, *mmproj*, if it has one).
+
+## Using it
+
+- Pick the **Chat model** and the **Image model** at the top. Skills written for your image model switch on by themselves.
+- Type your idea and press Enter. The answer contains a **prompt card**: edit the text, then use **Generate here**, **Open in Create**, **Thumbnail Designer**, **Edit** or **Copy**.
+- **Follow-ups work on the last card**: "make it darker", "shorter", "add the text 'SALE'".
+- **Attach pictures** (button, drag and drop, or paste). A model marked *sees pictures* describes them and can write a new prompt in the same style. A text-only model does not see them; the picture is still kept so you can send it to **Edit** as a reference.
+- **Stop** ends an answer early and keeps what was written. Chats are saved automatically; use the list on the left to search, reopen, export (Markdown) or delete them.
+
+> **Shared files.** If a new model needs a VAE or text encoder that another installed model already has, it is reused (hard link, no second copy). The download window shows how much is reused.
+
+## The top bar and the message box
+
+- The top bar is **icons only**; point at an icon to see its name: chats, load / unload, free VRAM, and on the right **Skills**, **Saved prompts**, **Settings**, **Gallery**. There are no model lists in the bar any more.
+- **Choose your models in the message box.** The model button on the right opens *Choose Models*: *Prompt Models* (chat) and *Image Models* in two columns. Click one, then **Save**.
+- **Plan or Agent.** *Plan* is for chatting and writing prompts only (nothing is drawn; the card says *Draw it in Agent mode*). *Agent* uses both: the prompt model writes the instruction and the image model draws or edits. The button shows the prompt model in Plan and the image model in Agent. With no prompt model installed, Agent draws straight from what you type.
+- The message box is one rounded box. **+** adds pictures, files or skills. Icons: shape pill, **Style**, **Palette**, **Templates**, **Keep seed** (lit when on), the **shield** (*Ask first* grey, *Automatic* cyan), then the model button, Plan | Agent and Send.
+- **Type "/"** in the box for a menu: add pictures or files, add from gallery, add a skill file, switch skills on or off, saved prompts. Keep typing to filter, use the arrows and Enter, Esc closes.
+- **Choose what happens to an attached picture.** Four choices appear above the box: *Edit by instruction*, *Restyle* (with a slider for how much may change), *Change an area* and *Expand picture* (the last two open Create > Image to Image because you paint or pick a side there).
+- **Before | After.** On a result, in the big viewer and in *Compare last two*: slide the line, zoom with the mouse wheel, move with the middle mouse button. Both pictures always stay exactly aligned.
+- **Editing a picture:** attach a picture and say what to change ("add a laptop in front of the girl"). The prompt card becomes an **Edit picture** card with a short instruction, and *Generate here* changes your picture and keeps its shape. A follow-up ("make the laptop silver") changes the last result. Use the card's **New picture / Edit picture** switch if the assistant guessed wrong. The image model must support Edit (FLUX.2 klein, Qwen-Image Edit, …); otherwise a warning is shown.
+
+## Pictures in the chat
+
+- **Click any picture** (a result, an attachment, or one in the gallery) to open it large: zoom with the wheel or slider, save, upscale, edit, copy its prompt. **Ask the chat to change this** puts it back in the message box.
+- **Drag** a picture from a result or from the gallery into the message box, or drop files from your computer, then say what to change ("make the sky orange"). Dropping a skill file (`.skill`, `SKILL.md`, a skills folder) adds the skill instead.
+- The **Gallery** button opens a strip on the right (drag its left edge to make it wider) with every generated picture (search, favourites, + to attach). While a picture is drawn it shows a **percentage, step and time left** there and in the chat, with Stop.
+- The **ratio pill** next to Send picks the picture shape (8:1 to 1:8, Auto, or *Like my picture*), the size (small, standard, large) and how many pictures per prompt (x1–x4). The chat is told the shape so it composes for it.
+- **Quick changes** (Shorter, More detail, Add title text, Different style, 3 variations), **Style** chips (and **+ My style** for your own), a colour **Palette**, guided **Templates**, **Keep seed**, **Save prompt** (Saved list at the top) and **Describe as a prompt** (for models that see pictures) save typing.
+- Under each result: **Draw again** (new seed), **Vary (subtle / strong)** and **Enhance +detail** (image-to-image from the last picture; the image model must have image-to-image), **Compare last two** (slider), **Download all**, and a heart to favourite a picture.
+
+## Ask first or Automatic
+
+The shield/lightning switch at the top is the safeguard. **Ask first** (default): nothing is drawn until you press *Generate here*. **Automatic**: a finished card is drawn at once and marked "automatic". Posters and pictures to edit still need the right image model and, for edits, an attached picture; the card tells you what is missing.
+
+## One model at a time
+
+Like ComfyUI, only one model sits in memory. While an image is drawn the chat model is unloaded; it loads again on your next message (the first answer after that is slower). **Free VRAM** unloads both. Settings ▸ Memory lets you keep both loaded if you have plenty of graphics memory.
+
+## Skills
+
+Add skills by dropping a `.skill` file, a `SKILL.md` or a folder on the Skills tab (or pressing the drop zone to browse). A skill is a folder with a `SKILL.md` text file. The bundled skills are short summaries of each model's official prompting page (FLUX.2 klein, Z-Image, Ovis-Image, MOSS-Image, Qwen-Image Edit, Chroma), each showing the **source link and the date it was read**, and whether it is official or community advice (SDXL and FLUX.1 are community practice: no vendor page was read). General skills: Thumbnail brief, Poster with exact text (English, Hindi, Urdu), Extract features from a picture, Edit-instruction rewriter, Negative-prompt helper. You can **add any folder of skills** (Settings ▸ Skills ▸ *Add a skills folder*), write your own, and switch skills on or off per chat with the *Skills* button. Skills are only read as text; nothing in them is ever run.
+
+## Batch Prompt with the chat
+
+Create ▸ Batch Prompt ▸ **Write with chat…**: describe one idea and how many prompts (up to 100). The chat model writes them, you review and edit them, then add them to the list. Nothing is drawn until you start the batch.
+
+## Prompt settings
+
+Generate from chat (Ask first / Automatic), memory mode, context size, answer length, creativity, GPU layers, your standing instructions, the chat-sessions folder, and an optional own llama-server.
+
+## Limits you should know
+
+- Small models (4B) sometimes ignore the card format or a skill. Say "write it as a prompt card" or use the 8B model.
+- Hindi and Urdu letters are often drawn wrongly by image models; the *Poster with exact text* skill tells the assistant to leave the text area empty and use the Thumbnail Designer for the letters.
+- Picture reading needs a *sees pictures* model. Pictures are shrunk to 1536 px for the chat.
+- This feature was tested with a stand-in chat server, not with a real model on a GPU. Speed, answer quality and the engine download should be checked on your computer.
+
 # 10. Pen tablet and pen pressure
 
-**What works.** In the AI Editor, a pen can control **brush size and opacity** by pressure. The program also reads **tilt**, treats the **pen's eraser end** as an eraser when the Brush is active, and uses the pen's high-rate points so fast strokes stay smooth. A mouse is never affected.
+**What works.** In the Edit tab, a pen can control **brush size and opacity** by pressure. The program also reads **tilt**, treats the **pen's eraser end** as an eraser when the Brush is active, and uses the pen's high-rate points so fast strokes stay smooth. A mouse is never affected.
 
 **Setup for your tablet**
 
@@ -260,7 +330,7 @@ Upscalers are **Real-ESRGAN x4 Plus** (photos) and **Real-ESRGAN x4 Anime 6B** (
 
 **Honest limits.** The pressure code was tested with simulated pen events, **not with a physical tablet**. Pressure that never reaches the browser layer (an old driver in mouse-emulation mode) cannot be fixed inside the app.
 
-# 11. The AI Editor
+# 11. Edit
 
 ## 11.1 Layout
 
@@ -350,7 +420,7 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 # 12. Where your files are
 
 - Pictures: the **Gallery** (inside the app's data folder), and batches also in `Pictures/Local AI Image Studio/Batches/`.
-- Models and engine: the folder shown in **Settings → Storage**.
+- Models and engine: the folder shown in **Models → Environment → Storage**.
 - Editor projects: wherever you save the `.lasproj`.
 - Generation settings are embedded in every PNG.
 
@@ -358,10 +428,10 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 
 | Problem | What to do |
 |---|---|
-| "Not enough memory" | Settings → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
-| Engine will not start | Settings → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
-| Downloads slow or stuck | Settings → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
-| Hindi/Urdu letters wrong in a picture | Use the Thumbnail Creator with **Sharp text**. |
+| "Not enough memory" | Models → Environment → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
+| Engine will not start | Models → Environment → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
+| Downloads slow or stuck | Models → Environment → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
+| Hindi/Urdu letters wrong in a picture | Use the Thumbnail Designer with **Sharp text**. |
 | Pen has no pressure | Chapter 10: enable Windows Ink and check the test pad. |
 | Pictures too slow | Use a distilled model (klein 4B, Z-Image Turbo), 768 size, 1 image at a time. |
 | Batch stopped | Three failures in a row stop it; read the red message on the failed card, fix it, press **Resume**. |
@@ -375,3 +445,110 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 - **Known limits.** Detached panel windows have not been exercised in the packaged Electron app on real machines. Pen pressure was tested with simulated events only. Vendor help pages could not be read while building, so classic editors behaviour was matched from general knowledge, not from the vendor's documents. The app uses no vendor assets or names.
 
 *Developed by Moni Visual Pro.*
+
+## Shared model folders (v35)
+
+Models no longer need a private copy of every file. New downloads go into folders like ComfyUI uses inside your models folder: `diffusion_models`, `checkpoints`, `vae`, `text_encoders` and `llm`. Each model keeps only a small list of the files it needs, so a VAE or text encoder that three models use is stored once. Deleting a model removes a shared file only when no other model needs it.
+
+Models you installed earlier keep working. Open **Models** and press **Organise now** to move them into the shared folders (identical files are merged, which frees disk space). **Undo** puts everything back. Loaded models are unloaded first.
+
+Where should the folder live? Not inside `C:\Program Files`: that folder is for the program itself, normal users cannot write to it, and updates or uninstalling can wipe it. Put models on your biggest drive, for example `D:\AI\Local AI Image Studio\models`, and choose it in Settings > Model files. `C:\ProgramData` is shared by all Windows users and works too, but it fills your system drive; the default (your user app-data folder) is fine for small setups.
+
+## Add your own models (v36)
+
+**Models > + Add my own model** now has a box for every part: checkpoint, or diffusion model plus VAE, text encoder, vision encoder, CLIP-L, CLIP-G, T5-XXL and a tokenizer file. Choose how the files are added:
+
+- **Copy into the shared folders** (default): the app copies each file into `diffusion_models`, `vae`, `text_encoders` and so on. Your originals stay.
+- **Move**: same, but each original is removed only after its copy is checked. Saves disk space.
+- **Keep files where they are**: nothing is copied; do not move or rename the files later.
+
+A file that is already in the shared folders is reused, so adding a second model with the same VAE costs no space. If a different file has the same name, the new one gets `__2`. There is a progress bar and a **Cancel import** button; a cancelled or failed import leaves nothing half-done. Removing an imported model deletes its files only if no other model uses them. Tokenizer files stay in the model's own folder (GGUF text encoders carry their own tokenizer, so most people leave this empty).
+
+**Model descriptions folder.** The button next to it opens `<models>/catalog.d`. Put a `.json` file there that describes a downloadable model (same fields as the built-in list: repo, files, defaults, licence) and it appears in the list after the next refresh, no app update needed. Files with mistakes are listed on the Models page with the reasons and skipped. Built-in models cannot be replaced.
+
+## LoRA files (v37)
+LoRAs are small add-on files that change a picture's style. They work on the **Create** tab (Advanced > LoRA), up to four at once, with a strength from −1 to 2. They are not used in the Prompt tab chat.
+
+- **Where to put them:** `<your models folder>\loras`. Use **Open loras folder** in the LoRA panel, paste your `.safetensors` files, and they appear under "Found in your loras folder" with a **Use** button.
+- **Add LoRA file…** copies the file you pick into that same folder, so every LoRA lives in one place.
+- A LoRA must match the model family it was trained for (an SDXL LoRA will not work on a FLUX model). If the engine rejects the request, the message says so.
+
+## Long chats in the Prompt tab (v37)
+Each chat model has a *Context size* (Prompt settings). Pictures and long histories use a lot of it. The app now trims the oldest messages and pictures to fit and tells you when it did. If you often hit the limit, raise **Context size** (for example to 16384); it needs more memory.
+
+## Adding your own editing model, e.g. Qwen-Image Edit (v37)
+In **Models > Add my own model**, tick **This model edits pictures by instruction** and set how many pictures it accepts. Image to Image then offers *Edit by instruction* for it. For Qwen-Image Edit also add its vision encoder (the mmproj file) under *Separate parts*. Models you already added: tick **Edits by instruction** on the model's card. Names containing "Qwen" automatically get the flow-shift setting the Qwen engine needs.
+
+## One workspace folder (v37)
+**Environment > Workspace folder** lets you pick one folder (for example `E:\Local AI Image Studio`) that holds `models`, `Output`, `data\chats` and `runtime` (the engines). You first see what would be copied and how big it is. **Copy my files, then switch** copies and never deletes the originals, so you can go back with **Use default folders**. Folders you set one by one under Storage still win. Engine folders switch immediately; an engine installed in the old place keeps working until you copy it.
+
+## Engine versions and rollback (v37)
+When you install a new engine build the previous one is kept. **Installed versions** (under each engine) lists them: **Use this** switches back instantly with no download, **Delete** frees the space. At most two builds are kept.
+
+## Health check (v37)
+**Environment > Health check** reads your graphics card, driver, memory, engines and free disk space and says what to fix. It changes nothing by itself. The minimum NVIDIA driver figures (527.41 on Windows, 525.60 on Linux for CUDA 12) are from NVIDIA's CUDA 12.0 release notes as I know them and have not been re-checked online.
+
+## Add a model from a link (v39)
+**Models > Add my own model > From a link.** Paste a Hugging Face page (`https://huggingface.co/owner/model`, or just `owner/model`), a GitHub repository or release page, or a direct link to a `.gguf` / `.safetensors` file, then press **Look up**.
+1. The app lists the model files behind the link, with sizes, and guesses what each one is for (main model, VAE, text encoder, vision encoder, tokenizer). Change any guess in the list, and untick what you do not need. Each job can have only one file, and one file must be the main model.
+2. **Add to my models** puts the model in your Models page. Nothing is downloaded yet.
+3. Press **Download** on its card. Files are fetched with several connections at once, with a progress bar, speed, time left and resume, and go into the shared folders.
+
+Notes: GitHub files stored with Git LFS show their size only when the download starts. Only the `main` version of a Hugging Face repository is downloaded. Licences are not known automatically: the model is marked "check the licence", with a button that opens its page. Your Hugging Face token (Settings) is only ever sent to Hugging Face. LoRA files are not models: put them in the loras folder.
+
+## Plan mode: many prompts at once (v39)
+Ask for a number ("write 120 prompts about lighthouses"). The answer appears as a numbered list you can search, copy (one or all), save as a `.txt`, or put into the message box. If the chat model reaches its length limit, **Keep writing** continues from the next number. Batch Prompt's "Write prompts with chat" now accepts up to 500, written 20 at a time so nothing is cut off. A larger **Context size** (Prompt settings) lets one answer hold more prompts.
+
+## 3D camera angle (v40)
+In **Create > Image to Image > Edit by instruction** a **3D camera angle** box appears. Your picture stands in a small 3D scene and a camera orbits it:
+
+- **Drag** the scene: left/right turns the camera around your subject (direction), up/down raises or lowers it (height). The mouse **wheel** moves it closer or further away. You can also click one of the glowing dots (the eight directions F, FR, R, BR, B, BL, L, FL, or the four height stops).
+- Prefer the keyboard? Click the scene, then use the **arrow keys** (direction and height) and **+ / −** (distance). Or use the three drop-down lists under the scene.
+- The camera always lands on one of the **96 poses** the *Multiple Angles* LoRA was trained on (8 directions x 4 heights x 3 distances). The app writes the matching phrase, for example `<sks> front-right quarter view elevated shot close-up`, at the start of your instruction. Your own words after it are kept.
+- Moving the camera switches the **Multiple Angles LoRA** on at strength 0.90 if its file is in your loras folder. Get `qwen-image-edit-2511-multiple-angles-lora.safetensors` from `fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA` (Apache-2.0) and use it with the **Qwen-Image-Edit-2511** model.
+- **FLUX camera LoRA:** the box also supports the *FLUX.2 Multi-Angles v2* LoRA (`lovis93/Flux-2-Multi-Angles-LoRA-v2`, files `flux-multi-angles-v2-72poses-comfy.safetensors` / `...-fal.safetensors`). Use the **Camera LoRA** list: Automatic looks at the LoRA you picked, then at which camera LoRA is in your loras folder, then at the model name. FLUX has nine heights (eye-level 0 degrees up to overhead 75 degrees) instead of four. Strength 0.8 to 1.0 is recommended on its page. Its page says FLUX.2-dev as the base model (the metadata says FLUX.1-dev, so check the model page if the result looks wrong), lists 72 poses but names 8 directions x 9 heights x 3 distances (216), so some combinations may be weaker than others.
+- **Swap left and right** is there because the model card does not say which side "right" means. If a result looks mirrored, tick it.
+- The scene is a controller, not a preview: it does not render your picture from the new angle. The model does that when you press Generate.
+
+## LoRAs everywhere (v40)
+The **LoRA add-ons** panel is now visible in Text to Image, Image to Image (also while you **Expand** a picture or **Change an area**, for example with an outpaint LoRA) and in **Batch Prompt**. It now has **four drop-down lists** (LoRA 1 to 4). Each list shows every LoRA in your loras folder plus the files you added by hand; pick one, tick the box to use it and move the slider for its strength (-1 to 2). The same file can only be in one list. Click the **LoRA add-ons** header to collapse or expand the four lists (a collapsed LoRA stays in use, and the header lists what is on). Your choices are remembered. **Add LoRA file...** copies a file into the loras folder and puts it into the first free list.
+
+## Batch: start from my pictures (v40)
+**Batch Prompt > Plain images** has a tick box **Start from my pictures**. Tick it, choose many pictures at once, write one instruction for all (or give single pictures their own), set the strength, pick a model and LoRAs, and press Start. Each picture is redrawn image to image and keeps its shape. (Untick it for normal text-to-image batches. Posters & thumbnails stay a separate type.) Results go to the gallery and the numbered batch folder like every other batch. The pictures live in memory: after a restart the list is empty and you add them again. This batch does not use "edit by instruction".
+
+## New name and logo (v40)
+The software is now **ImgSea | Local AI Image Studio**. Your settings, models and chats are kept: the program's data folder name did not change.
+
+## Wider side panels (v40)
+Like the gallery in the Prompt tab, the left panels can now be made wider or narrower for a bigger view: the **chat list** (Prompt), **Create** (Text to Image / Image to Image), **Thumbnail Designer** and **Batch Prompt**. Drag the thin edge of the panel (it lights up blue when you point at it), or click the edge and use the left/right arrow keys (Shift for bigger steps). Double-click the edge to go back to the normal width. The width is remembered.
+
+## Character sheets (v40)
+**Create > Text to Image** and **Create > Image to Image > Edit by instruction** have a **Character sheet** box. Give one picture (Edit by instruction) or describe the character in the prompt box, choose what the sheet shows (front/side/back turnaround, three-quarter view, face close-ups, expressions, action poses, outfit details, colour palette), a style and a plain background, and press **Write the character sheet prompt**. It writes the prompt, picks a wide 3:2 canvas so nothing is cropped, and, if a LoRA with "character sheet" or "turnaround" in its file name is in your loras folder (for example your FLUX Krea character-sheet LoRA), switches it on at 0.90. If the LoRA page lists trigger words, type them in the box; they are placed first. Pressing the button again rewrites the prompt from the same idea; typing new words in the prompt box makes them the new character. Labels are off by default because most models misspell them; add names later in Thumbnail Designer.
+
+The Prompt tab also has a bundled skill, **Character sheet from one picture or one idea**: attach a picture or describe a character in the chat and the assistant writes the sheet prompt for you.
+
+## Removing skills (v40)
+Every skill in **Prompt settings > Skills** has a **Remove** button. Skills you added are deleted. Skills that come with the app, or from a folder you linked, cannot be deleted from inside the app, so they are hidden; a line at the bottom of the list shows how many are hidden and **Restore removed skills** brings them all back.
+
+## Chat engine: NVIDIA CUDA 12 and CUDA 13 (v40)
+llama.cpp changes which NVIDIA builds it publishes. The installer now knows both "NVIDIA GPU (CUDA 12)" and "NVIDIA GPU (CUDA 13, needs a very recent driver)". With "Recommended" it tries CUDA 12, then CUDA 13, then Vulkan, then CPU, and uses the first one the newest release really contains. If you pick one by hand and the release does not have it, pick another build in the list.
+
+## Models you already have (v41)
+ImgSea marks a model as installed only when it knows where every file is. Models you downloaded yourself, or copied into the models folder, used to show a Download button anyway. Now:
+- **Automatic.** Each time you open **Models**, the app looks through your models folder (and any folder you added before) for the files each catalog model needs, matched by file name, for example `flux2-vae.safetensors`, `Qwen3-4B-Q4_K_M.gguf`, `sd_xl_base_1.0.safetensors`. Models it recognises become **installed** and a message tells you which. ComfyUI-style sub-folders (`diffusion_models`, `vae`, `text_encoders`) are searched too.
+- **Another folder.** Press **Find models I already have**, pick a folder (for example `D:\Downloads\models`), look at the list, press **Use them**. The folder is remembered.
+- **Nothing is copied, moved or deleted.** The app only writes a small marker file into `<models>/<model name>/`. Removing such a model from the list only forgets it; your files stay. A removed model is not brought back by the automatic scan, but it is offered again if you use the button.
+- **Limits.** Matching is by file name, so a renamed file is not recognised (use **+ Add my own model** for those). Loose names such as `...-Q8_0.gguf` must contain the model name. A model with an unfinished download is left alone: open its card and press Download to finish it. If you moved or renamed a file later, the model shows as incomplete again.
+
+## Checking for updates (v41)
+When a newer version exists, an **Update** button appears in the top bar. Click it to read what is new, see the file name, size and checksum, then **Download Update** (opens your browser), **View Release Notes**, or **Skip this version**. The app looks quietly at start-up (at most every 12 hours, nothing happens when offline) and you can press **Check for updates** in **Environment > Updates** any time. There you can also switch the start-up check off, include pre-releases, or use your own address (**Reset** goes back to the standard one). The app never downloads or installs anything itself. Publishing steps and the file format are in `docs/UPDATES.md`.
+
+## Starting and building on macOS and Linux (v41)
+Open a terminal in the project folder and run `./START-HERE.sh` to start the app (it installs what is missing the first time; Node.js 20 or newer is needed). `./build.sh` builds an installer into `output/mac` or `output/linux` (macOS on a Mac, Linux on Linux). If the window does not open on Linux, try `IMGSEA_NO_SANDBOX=1 ./START-HERE.sh`. These scripts were checked for syntax only; they were not run on a Mac or Linux desktop.
+
+## Build a model from parts (v41)
+In **Models** press **+ Build a model from parts**. The window has two steps.
+1. **Parts.** Each part (Diffusion model or Checkpoint, VAE, Text encoder / LLM, Vision encoder, CLIP-L, CLIP-G, T5-XXL, Tokenizer) has its own link. Paste a Hugging Face (or GitHub / direct) link, press **Look up**, and tick the files to offer. Parts can come from different repositories. For the diffusion model you can tick several quality files, for example **Q4** and **Q8** (same repository only), and pick which one is the default. On the model's card, **Download** then lets you choose Q4 or Q8.
+2. **About the model.** Name, model page link, licence name and link, **Commercial use OK / Non-commercial only / Not sure yet** (not sure is stored as non-commercial), a short description, **Edits pictures by instruction** (gives the Edit tag), steps, guidance and extra tags.
+
+Files you already have on your computer still go through **+ Add my own model**. The licence information is what you type: the app cannot verify it, so read the model page. Whether the engine can run a model is not checked until you load it.

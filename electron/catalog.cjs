@@ -31,9 +31,11 @@ const COMPONENT_FLAGS = {
 /** Stable CLI order: matters only for readability in logs. */
 const COMPONENT_ORDER = ['model', 'diffusion', 'vae', 'llm', 'llm_vision', 'clip_l', 'clip_g', 't5xxl', 'tokenizer'];
 
+let userModels = [];           // models described by files the user dropped into <models>/catalog.d/
 function allModels(custom = []) {
-  return [...catalog.models, ...custom];
+  return [...catalog.models, ...userModels, ...custom];
 }
+function setUserModels(list) { userModels = Array.isArray(list) ? list : []; }
 
 function getModel(id, custom = []) {
   return allModels(custom).find((m) => m.id === id) || null;
@@ -59,7 +61,8 @@ function validateCatalog(cat = catalog) {
     if (!comps.diffusion && !comps.model) problems.push(`${m.id}: needs a "diffusion" or "model" component`);
     for (const [key, c] of Object.entries(comps)) {
       if (!COMPONENT_FLAGS[c.kind]) problems.push(`${m.id}.${key}: unknown kind ${c.kind}`);
-      if (!c.repo) problems.push(`${m.id}.${key}: missing repo`);
+      if (!c.repo && !c.url) problems.push(`${m.id}.${key}: missing repo`);
+      if (c.url && !/^https:\/\/[^\s]+$/i.test(String(c.url))) problems.push(`${m.id}.${key}: url must start with https://`);
       if (!c.file && !(Array.isArray(c.quants) && c.quants.length)) problems.push(`${m.id}.${key}: needs "file" or "quants"`);
       const seen = new Set();
       for (const q of c.quants || []) {
@@ -74,6 +77,39 @@ function validateCatalog(cat = catalog) {
   return problems;
 }
 
+/**
+ * Reads drop-in model descriptions (`*.json`, one model object or `{ "models": [...] }`) from a folder.
+ * Each model gets the same checks as the built-in list; a bad file or model is reported with the reasons and skipped.
+ * @returns {{models: object[], rejected: {file: string, id?: string, problems: string[]}[]}}
+ */
+function loadUserCatalog(dir, fsMod = require('fs')) {
+  const models = []; const rejected = [];
+  let names = [];
+  try { names = fsMod.readdirSync(dir).filter((n) => /\.json$/i.test(n)).sort(); } catch { return { models, rejected }; }
+  const seen = new Set(catalog.models.map((m) => m.id));
+  for (const n of names) {
+    const file = require('path').join(dir, n);
+    let data;
+    try {
+      if (fsMod.statSync(file).size > 256 * 1024) throw new Error('file is larger than 256 KB');
+      data = JSON.parse(fsMod.readFileSync(file, 'utf8'));
+    } catch (e) { rejected.push({ file: n, problems: [`cannot read: ${e.message}`] }); continue; }
+    const list = Array.isArray(data) ? data : Array.isArray(data.models) ? data.models : [data];
+    for (const m of list) {
+      const problems = [];
+      if (!m || typeof m !== 'object' || !/^[a-z0-9][a-z0-9._-]{1,60}$/i.test(String(m.id || ''))) problems.push('id must be 2-61 letters, digits, dot, dash or underscore');
+      else if (seen.has(m.id)) problems.push(`id ${m.id} is already used`);
+      if (!problems.length) {
+        problems.push(...validateCatalog({ ...catalog, models: [m] }));
+        for (const c of Object.values(m.components || {})) if (c && c.repo && !c.url && !/^[\w.-]+\/[\w.-]+$/.test(c.repo)) problems.push(`repo "${c.repo}" must look like owner/name`);
+      }
+      if (problems.length) { rejected.push({ file: n, id: m && m.id, problems }); continue; }
+      seen.add(m.id); models.push({ ...m, user: true });
+    }
+  }
+  return { models, rejected };
+}
+
 /* ----------------------- resolving files in a listing --------------------- */
 
 /**
@@ -83,6 +119,11 @@ function validateCatalog(cat = catalog) {
  * @returns {{kind, repo, path, size, sha256, quantId, gb}}
  */
 function resolveComponent(spec, choice, trees) {
+  // A file given by its own web address (GitHub release, direct link): no repository listing needed.
+  if (spec.url) {
+    let host = 'web'; try { host = new URL(spec.url).host; } catch { /* validated elsewhere */ }
+    return { kind: spec.kind, repo: `web:${host}`, path: spec.file || decodeURIComponent(String(spec.url).split('?')[0].split('/').pop()), size: Number(spec.bytes) || 0, sha256: spec.sha256, url: spec.url, quantId: null, gb: spec.gb || 0 };
+  }
   let repo = spec.repo;
   let file = spec.file;
   let match = null;
@@ -133,6 +174,7 @@ function resolutionError(code, spec, available, repo) {
 function reposFor(model, choices = {}) {
   const repos = new Set();
   for (const [key, spec] of Object.entries(model.components || {})) {
+    if (spec.url) continue;
     if (spec.optional && choices.optional && choices.optional[key] === false) continue;
     const quant = (spec.quants || []).find((q) => q.id === (choices.quants && choices.quants[key] || spec.default));
     repos.add((quant && quant.repo) || spec.repo);
@@ -153,6 +195,7 @@ function buildPlan(model, choices = {}, trees = {}) {
       component: key,
       kind: spec.kind,
       repo: hit.repo,
+      ...(hit.url ? { url: hit.url } : {}),
       path: hit.path,
       size: hit.size,
       sha256: hit.sha256,
@@ -168,6 +211,7 @@ function buildPlan(model, choices = {}, trees = {}) {
 function describeOptions(model, trees = {}) {
   const out = {};
   for (const [key, spec] of Object.entries(model.components || {})) {
+    if (spec.url) { out[key] = { label: spec.label, optional: Boolean(spec.optional), fixed: true, gb: spec.gb, available: null, options: [] }; continue; }
     if (spec.file) {
       const tree = trees[spec.repo];
       const hit = tree && tree.find((f) => f.path === spec.file);
@@ -193,10 +237,11 @@ function describeOptions(model, trees = {}) {
 /**
  * @param {object} model       catalog entry
  * @param {Record<string,string>} paths  component key -> absolute file path
- * @param {{port:number, memoryMode?:'auto'|'low'|'high', threads?:number, extra?:string[]}} opts
+ * @param {{port:number, loraDir?:string, memoryMode?:'auto'|'low'|'high', threads?:number, extra?:string[]}} opts
  */
 function buildServerArgs(model, paths, opts) {
   const args = ['--listen-ip', '127.0.0.1', '--listen-port', String(opts.port)];
+  if (opts.loraDir) args.push('--lora-model-dir', opts.loraDir);   // LoRA files are found here (the shared loras folder)
   const keys = Object.keys(paths).sort((a, b) => COMPONENT_ORDER.indexOf(model.components[a].kind) - COMPONENT_ORDER.indexOf(model.components[b].kind));
   for (const key of keys) {
     const kind = model.components[key].kind;
@@ -410,6 +455,8 @@ module.exports = {
   catalog,
   COMPONENT_FLAGS,
   allModels,
+  setUserModels,
+  loadUserCatalog,
   getModel,
   validateCatalog,
   resolveComponent,

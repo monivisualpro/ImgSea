@@ -1,8 +1,9 @@
 'use strict';
-// electron/main.cjs - Local AI Image Studio (main process)
+// electron/main.cjs - ImgSea | Local AI Image Studio (main process)
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, nativeImage, net, session, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const fsp = fs.promises;
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
@@ -10,9 +11,13 @@ const downloadEngine = require('./downloadEngine.cjs');
 const hardware = require('./hardware.cjs');
 const cat = require('./catalog.cjs');
 const store = require('./modelStore.cjs');
+const adopt = require('./adopt.cjs');
+const updates = require('./updates.cjs');
+const { createChat } = require('./chat.cjs');
 const { Config } = require('./config.cjs');
 const { Gallery, readPngText } = require('./gallery.cjs');
 const { EngineManager, recommendVariants, TESTED_TAG } = require('./sdEngine.cjs');
+const importModel = require('./importModel.cjs');
 const { SdServer } = require('./sdServer.cjs');
 const stale = require('./stale.cjs');
 const { importPromptFile } = require('./batchImport.cjs');
@@ -22,6 +27,12 @@ const vision = require('./vision.cjs');
 const LOG_RING = [];
 for (const lvl of ['log', 'warn', 'error']) { const orig = console[lvl].bind(console); console[lvl] = (...a) => { try { LOG_RING.push(`${new Date().toISOString()} ${lvl} ${a.map((x) => (typeof x === 'string' ? x : x instanceof Error ? x.message : JSON.stringify(x))).join(' ')}`.slice(0, 600)); if (LOG_RING.length > 400) LOG_RING.shift(); } catch { /* never break logging */ } orig(...a); }; }
 const { isSupportedFontFile } = require('./fontCheck.cjs');
+{   // renamed app: keep using the data folder of the old name when it exists (see legacyData.cjs)
+  try {
+    const keep = require('./legacyData.cjs').pickUserData({ appData: app.getPath('appData'), current: app.getPath('userData'), exists: (p) => fs.existsSync(p) });
+    if (keep !== app.getPath('userData')) app.setPath('userData', keep);
+  } catch (e) { console.warn('legacy data folder check failed:', e && e.message); }
+}
 const os = require('os');
 
 protocol.registerSchemesAsPrivileged([
@@ -30,8 +41,8 @@ protocol.registerSchemesAsPrivileged([
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 let mainWindow = null;
-let config, gallery, engine, server;
-const jobs = { gen: null, up: null, downloads: new Map(), upDownloads: new Map(), visionDownloads: new Map() };
+let config, gallery, engine, server, chat;
+const jobs = { importing: null, gen: null, up: null, downloads: new Map(), upDownloads: new Map(), visionDownloads: new Map() };
 
 const send = (channel, payload) => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
@@ -39,12 +50,30 @@ const send = (channel, payload) => {
 
 /* ------------------------------ paths & services ------------------------------ */
 
-const modelsRoot = () => config.get().modelsPath || path.join(app.getPath('userData'), 'models');
-const outputsRoot = () => config.get().outputsPath || path.join(app.getPath('pictures'), 'Local AI Image Studio');
+const workspace = require('./workspace.cjs');
+const engineVersions = require('./engineVersions.cjs');
+const health = require('./health.cjs');
+const wsEnv = () => ({ userData: app.getPath('userData'), pictures: app.getPath('pictures') });
+const wsList = (cfg) => workspace.resolve(cfg || config.get(), wsEnv());
+const modelsRoot = () => workspace.pathOf(wsList(), 'models');
+const outputsRoot = () => workspace.pathOf(wsList(), 'outputs');
+/** Engine folders follow the workspace, but an engine already installed in the old place keeps working until it is copied over. */
+function engineRootFor(key, file) {
+  const list = wsList(); const want = workspace.pathOf(list, key);
+  const old = path.join(app.getPath('userData'), key === 'engine' ? 'engine' : 'chat-engine');
+  if (want !== old && !fs.existsSync(path.join(want, file)) && fs.existsSync(path.join(old, file))) return old;
+  return want;
+}
+function applyEngineRoots() {
+  if (engine && !engine.job) engine.root = engineRootFor('engine', 'engine.json');
+  if (chat && chat.engine && !chat.engine.job) chat.engine.root = engineRootFor('chatEngine', 'chat-engine.json');
+}
 
 function initServices() {
   const userData = app.getPath('userData');
   config = new Config(path.join(userData, 'config.json'));
+  try { reloadUserCatalog(); } catch { /* no catalogue folder yet */ }
+  store.setExtraRefs(() => new Set(customModels().flatMap((m) => m.libs || [])));
   gallery = new Gallery({
     indexPath: path.join(userData, 'gallery.json'),
     outputsDir: outputsRoot,
@@ -57,9 +86,10 @@ function initServices() {
     },
   });
   gallery.prune();
-  engine = new EngineManager({ root: path.join(userData, 'engine'), maxBytesPerSec: config.get().downloadLimitBps, emit: (e) => send('engine:progress', e) });
+  engine = new EngineManager({ root: engineRootFor('engine', 'engine.json'), maxBytesPerSec: config.get().downloadLimitBps, emit: (e) => send('engine:progress', e) });
   server = new SdServer({ emit: (e) => send('server:event', e), pidFile: path.join(userData, 'server.pid') });
   server.idleMinutes = config.get().idleMinutes;
+  chat = createChat({ config, userData, modelsRoot, sessionsRoot: () => workspace.pathOf(wsList(), 'chats'), chatEngineRoot: () => engineRootFor('chatEngine', 'chat-engine.json'), customModels, send, hardware, imageServer: server, bundledSkillsDir: path.join(__dirname, 'skills') });
 }
 
 function serverPath() {
@@ -82,21 +112,7 @@ async function configureNetwork() {
 
 function customModels() { return config.get().customModels || []; }
 
-/** Wraps a user-added local model so it behaves like a catalog entry. */
-function expandCustom(c) {
-  const components = {};
-  for (const [key, p] of Object.entries(c.files || {})) {
-    const kind = key === 'model' ? 'model' : key;
-    components[key] = { kind, label: key, repo: 'local', file: path.basename(p), gb: 0 };
-  }
-  return {
-    id: c.id, name: c.name, tagline: 'Your own model files', vendor: 'Local', family: 'custom', custom: true,
-    tasks: ['txt2img', 'img2img'], license: { name: 'Unknown (your files)', commercial: false }, badges: ['Custom'],
-    hardware: { minVramGB: 6, recVramGB: 10, minRamGB: 12 },
-    defaults: { steps: c.steps || 20, cfg: c.cfg || 5, sampler: 'euler', width: 1024, height: 1024, strength: 0.7, negativePrompt: true },
-    flags: ['--diffusion-fa'], components, files: c.files,
-  };
-}
+const { expandCustom } = require('./customModel.cjs');
 
 function findModel(id) {
   const base = cat.getModel(id);
@@ -105,12 +121,19 @@ function findModel(id) {
   return c ? expandCustom(c) : null;
 }
 
+let userCatalogProblems = [];
+function reloadUserCatalog() {
+  const r = cat.loadUserCatalog(path.join(modelsRoot(), 'catalog.d'));
+  cat.setUserModels(r.models); userCatalogProblems = r.rejected; return r;
+}
+
 async function catalogList() {
+  reloadUserCatalog();
   const [hw, installed] = await Promise.all([hardware.detect(), store.listInstalled(modelsRoot(), customModels())]);
   const out = [];
-  for (const m of [...cat.catalog.models, ...customModels().map(expandCustom)]) {
+  for (const m of [...cat.allModels([]), ...customModels().map(expandCustom)]) {
     const st = installed[m.id] || { state: 'none', missing: [], paths: {} };
-    out.push({ ...m, state: st.state, missing: st.missing, bytes: st.bytes || 0, choices: st.choices || null, fit: cat.estimateFit(m, null, hw), downloading: jobs.downloads.has(m.id) });
+    out.push({ ...m, adopted: Boolean(st.adopted), state: st.state, missing: st.missing, bytes: st.bytes || 0, choices: st.choices || null, fit: cat.estimateFit(m, null, hw), downloading: jobs.downloads.has(m.id) });
   }
   return out;
 }
@@ -145,11 +168,12 @@ async function runGeneration({ modelId, params }) {
   const emit = (evt) => send('gen:event', { genId, ...evt });
   try {
     const cfg = config.get();
-    const args = cat.buildServerArgs(model, st.paths, { port: 0, memoryMode: cfg.memoryMode, threads: cfg.threads });
+    const args = cat.buildServerArgs(model, st.paths, { port: 0, loraDir: path.join(modelsRoot(), 'loras'), memoryMode: cfg.memoryMode, threads: cfg.threads });
     const signature = server.signatureOf(model, st.paths, cfg.memoryMode, [exe]);
     const needsLoad = !(server.state === 'ready' && server.signature === signature);
     emit({ type: 'stage', stage: needsLoad ? 'loading-model' : 'queued' });
     setPhase(needsLoad ? 'loading the model into the engine' : 'starting');
+    if (needsLoad) await chat.freeForImage(); // one model in memory at a time
     await server.ensure({ serverPath: exe, modelId, args, signature });
     config.patch({ lastModelId: modelId });
 
@@ -171,8 +195,10 @@ async function runGeneration({ modelId, params }) {
         loras: (body.lora || []).map(l => ({ name: path.basename(String(l.path)), multiplier: l.multiplier })),
       };
       let item;
+      const srcB64 = (params.mode === 'img2img' ? body.init_image : params.mode === 'edit' ? (body.ref_images || [])[0] : null);
+      const srcBuf = srcB64 ? Buffer.from(String(srcB64), 'base64') : null;
       try {
-        item = await withTimeout(gallery.add(result.images[i], meta), 30000, 'Saving the image');
+        item = await withTimeout(gallery.add(result.images[i], meta, srcBuf), 30000, 'Saving the image');
       } catch (e) {
         if (!e.timeout && !/EPERM|EACCES|ENOENT|EBUSY|EIO/.test(String(e.code || e.message))) throw e;
         // The output folder is blocked or very slow (OneDrive, antivirus "controlled folder access", a missing drive...).
@@ -181,10 +207,10 @@ async function runGeneration({ modelId, params }) {
         setPhase('saving to the fallback folder');
         const original = gallery.outputsDir;
         gallery.outputsDir = () => path.join(app.getPath('userData'), 'outputs');
-        try { item = await withTimeout(gallery.add(result.images[i], meta), 30000, 'Saving the image to the fallback folder'); } finally { gallery.outputsDir = original; }
+        try { item = await withTimeout(gallery.add(result.images[i], meta, srcBuf), 30000, 'Saving the image to the fallback folder'); } finally { gallery.outputsDir = original; }
         send('gen:event', { genId, type: 'notice', message: `Your pictures folder (${outputsRoot()}) could not be written (${e.message}). The image was saved inside the app's own folder instead. Change the output folder in Settings.` });
       }
-      const { file, thumb, ...pub } = item;
+      const { file, thumb, srcFile, ...pub } = item;
       items.push(pub);
     }
     setPhase('done');
@@ -257,7 +283,7 @@ async function runUpscale({ modelId, scale, itemId, dataUrl }) {
       mode: base.mode || 'txt2img', width: want.width, height: want.height, seed: base.seed || 0, steps: base.steps || 0, cfg: base.cfg || 0, sampler: base.sampler || '',
       strength: null, refCount: 0, seconds, upscale: { from: itemId || null, scale: target, model: u.id },
     }), 60000, 'Saving the upscaled image');
-    const { file, thumb, ...pub } = item;
+    const { file, thumb, srcFile, ...pub } = item;
     emit({ type: 'done', item: pub, seconds });
     return { ok: true, item: pub, seconds };
   } catch (err) {
@@ -312,6 +338,20 @@ function registerIpc() {
 
   /* app */
   handle('app:info', async () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, userData: app.getPath('userData'), modelsPath: modelsRoot(), outputsPath: outputsRoot(), testedEngine: TESTED_TAG }));
+  // Update notifier: manual check, throttled background check, "skip this version". Never downloads anything.
+  const runUpdateCheck = async () => {
+    const c = config.get();
+    const r = await updates.check({ url: c.updateUrl, current: app.getVersion(), platform: process.platform, arch: process.arch, includePre: c.updatePrerelease });
+    if (r.ok) config.patch({ lastUpdateCheckAt: Date.now() });
+    return r.ok ? { ...r, dismissed: r.newer && c.dismissedUpdateVersion === r.latest } : r;
+  };
+  handle('app:update-check', () => runUpdateCheck());
+  handle('app:update-auto', async () => {
+    const c = config.get();
+    if (!updates.shouldAutoCheck({ enabled: c.updateOnStart, lastCheckAt: c.lastUpdateCheckAt })) return { ok: true, skipped: true };
+    try { return await runUpdateCheck(); } catch { return { ok: true, skipped: true }; }
+  });
+  handle('app:update-skip', ({ version }) => { config.patch({ dismissedUpdateVersion: String(version || '') }); return { ok: true }; });
   handle('app:open-external', (url) => { if (/^https:\/\//i.test(String(url))) { shell.openExternal(url); return true; } return false; });
   handle('app:reveal', (p) => { if (p && fs.existsSync(p)) { shell.showItemInFolder(p); return true; } if (p) { fs.mkdirSync(p, { recursive: true }); shell.openPath(p); return true; } return false; });
   handle('app:select-folder', async () => { const r = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; });
@@ -324,7 +364,8 @@ function registerIpc() {
     });
   });
   handle('app:select-model-file', async (kind) => {
-    const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: kind === 'vae' || kind === 'model' ? 'Model files' : 'Model files', extensions: ['gguf', 'safetensors', 'sft', 'ckpt'] }] });
+    const ext = kind === 'tokenizer' ? ['json', 'model', 'txt'] : ['gguf', 'safetensors', 'ckpt', 'sft', 'pt'];
+    const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: kind === 'tokenizer' ? 'Tokenizer files' : 'Model files', extensions: ext }, { name: 'All files', extensions: ['*'] }] });
     return r.canceled ? null : r.filePaths[0];
   });
   handle('hw:get', () => hardware.detect(true));
@@ -345,9 +386,59 @@ function registerIpc() {
   handle('settings:get', () => config.view());
   handle('settings:patch', (patch) => {
     const view = config.patch(patch);
-    if ('idleMinutes' in patch) { server.idleMinutes = config.get().idleMinutes; server.armIdle(); }
+    if ('idleMinutes' in patch) { server.idleMinutes = config.get().idleMinutes; server.armIdle(); chat.llama.idleMinutes = config.get().idleMinutes; chat.llama.armIdle(); }
     if ('downloadLimitBps' in patch) engine.maxBytesPerSec = config.get().downloadLimitBps;
     return view;
+  });
+
+  /* workspace folder (F3) */
+  const busyNow = () => (jobs.downloads.size ? 'a download is running' : jobs.gen ? 'a picture is being drawn' : jobs.importing ? 'a model import is running' : (engine && engine.job) || (chat && chat.engine && chat.engine.job) ? 'an engine is being installed' : '');
+  const wsInfo = async () => {
+    const items = wsList().map((x) => ({ ...x, exists: fs.existsSync(x.path) }));
+    return { workspacePath: config.get().workspacePath, items, freeBytes: await health.freeBytes(config.get().workspacePath || modelsRoot()) };
+  };
+  handle('workspace:info', wsInfo);
+  handle('workspace:preview', async (dir) => {
+    const err = await workspace.check(dir); if (err) return { ok: false, error: err };
+    const parts = await workspace.plan(wsList(), wsList({ ...config.get(), workspacePath: dir }));
+    return { ok: true, parts, freeBytes: await health.freeBytes(dir) };
+  });
+  handle('workspace:apply', async ({ dir, copy }) => {
+    const b = busyNow(); if (b) return { ok: false, error: `Wait until it has finished: ${b}.` };
+    const err = await workspace.check(dir); if (err) return { ok: false, error: err };
+    const target = wsList({ ...config.get(), workspacePath: dir });
+    if (copy) {
+      const parts = await workspace.plan(wsList(), target);
+      const need = parts.reduce((n, p) => n + p.bytes, 0); const free = await health.freeBytes(dir);
+      if (free != null && need > free) return { ok: false, error: `Not enough free space there: ${(need / 1073741824).toFixed(1)} GB needed, ${(free / 1073741824).toFixed(1)} GB free.` };
+      await server.stop('workspace'); await chat.llama.stop('workspace');
+      try { await workspace.copyParts(parts, (p) => send('workspace:progress', p)); } catch (e) { return { ok: false, error: `Copying stopped: ${e.message}. Nothing was deleted and the workspace was not switched.` }; }
+    }
+    for (const t of target) await fsp.mkdir(t.path, { recursive: true }).catch(() => {});
+    config.patch({ workspacePath: dir }); applyEngineRoots(); reloadUserCatalog();
+    return { ok: true, info: await wsInfo() };
+  });
+  handle('workspace:clear', async () => { const b = busyNow(); if (b) return { ok: false, error: `Wait until it has finished: ${b}.` }; config.patch({ workspacePath: '' }); applyEngineRoots(); return { ok: true, info: await wsInfo() }; });
+
+  /* engine versions (F4) and health check (F5) */
+  const mgr = (which) => (which === 'chat' ? chat.engine : engine);
+  handle('engine:versions', async (which) => ({ which, root: mgr(which).root, versions: await mgr(which).versions() }));
+  handle('engine:activate', async ({ which, dir }) => { const b = busyNow(); if (b) return { ok: false, error: `Wait until it has finished: ${b}.` }; await server.stop('switch'); await chat.llama.stop('switch'); return mgr(which).activate(dir); });
+  handle('engine:remove-version', ({ which, dir }) => mgr(which).removeVersion(dir));
+  handle('health:check', async () => {
+    const hw = await hardware.detect(true);
+    const img = await engine.status(hw); const ch = chat.status ? await chat.status() : null;
+    const chatSt = ch && ch.engine ? ch.engine : ch;
+    const list = wsList();
+    const dirs = [['models', 'models'], ['outputs', 'pictures']];
+    const cfg = config.get();
+    return health.evaluate({
+      hw, customEngine: Boolean(cfg.customServerPath && fs.existsSync(cfg.customServerPath)),
+      image: { installed: img.installed, recommended: (img.recommended || []).map((r) => r.id) },
+      chat: cfg.customLlamaPath && fs.existsSync(cfg.customLlamaPath) ? { installed: { variant: 'custom', variantLabel: 'your own program', tag: 'custom' }, recommended: [] } : { installed: chatSt && chatSt.installed, recommended: ((chatSt && chatSt.recommended) || []).map((r) => r.id) },
+      disk: await Promise.all(dirs.map(async ([k, label]) => ({ label, path: workspace.pathOf(list, k), freeBytes: await health.freeBytes(workspace.pathOf(list, k)) }))),
+      folders: await Promise.all(dirs.map(async ([k, label]) => ({ label, path: workspace.pathOf(list, k), writable: await health.writable(workspace.pathOf(list, k)) }))),
+    });
   });
 
   /* engine */
@@ -369,9 +460,122 @@ function registerIpc() {
   handle('server:status', () => server.info());
   handle('server:diagnostics', () => ({ ...server.diagnose(), phase: jobs.gen ? jobs.gen.phase || '' : '', phaseSeconds: jobs.gen && jobs.gen.phaseAt ? Math.round((Date.now() - jobs.gen.phaseAt) / 1000) : 0 }));
 
+  /* chat (Prompt tab) */
+  handle('chat:engine-status', () => chat.status());
+  handle('chat:engine-install', async ({ variant = 'auto' } = {}) => { await chat.llama.stop('reinstall'); return chat.engine.install({ variant, hw: await hardware.detect() }); });
+  handle('chat:engine-pause', () => chat.engine.pause());
+  handle('chat:engine-remove', async () => { await chat.llama.stop('remove'); return chat.engine.remove(); });
+  handle('chat:engine-locate', async () => {
+    const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'llama-server', extensions: ['exe'] }] : [] });
+    if (r.canceled) return { ok: false, canceled: true };
+    const file = r.filePaths[0];
+    if (!/llama-server/i.test(path.basename(file))) return { ok: false, error: 'Please choose the file called llama-server (llama-server.exe on Windows).' };
+    config.patch({ customLlamaPath: file });
+    return { ok: true, file };
+  });
+  handle('chat:engine-clear-custom', () => { config.patch({ customLlamaPath: '' }); return true; });
+  handle('chat:models', () => chat.listModels());
+  handle('chat:model-download', (id) => chat.downloadModel(id));
+  handle('chat:model-pause', (id) => chat.pauseModel(id));
+  handle('chat:model-remove', (id) => chat.removeModel(id));
+  handle('chat:model-locate', async () => {
+    const pick = async (title, name) => { const r = await dialog.showOpenDialog(mainWindow, { title, properties: ['openFile'], filters: [{ name, extensions: ['gguf'] }] }); return r.canceled ? null : r.filePaths[0]; };
+    const file = await pick('Choose the chat model (.gguf)', 'GGUF model');
+    if (!file) return { ok: false, canceled: true };
+    const ask = await dialog.showMessageBox(mainWindow, { type: 'question', buttons: ['No, text only', 'Yes, choose it', 'Cancel'], defaultId: 0, cancelId: 2, message: 'Does this model have a separate picture-reader (mmproj) file?', detail: 'Only needed if you want the chat to look at pictures. You can skip it.' });
+    if (ask.response === 2) return { ok: false, canceled: true };
+    const mmproj = ask.response === 1 ? await pick('Choose the mmproj .gguf', 'GGUF mmproj') : '';
+    return chat.addLocal({ file, mmproj: mmproj || '' });
+  });
+  handle('chat:model-remove-local', (id) => chat.removeLocal(id));
+  handle('chat:load', async (modelId) => { await chat.load(modelId); return { ok: true, runtime: chat.llama.info() }; });
+  handle('chat:unload', async () => ({ ok: true, runtime: await chat.unload() }));
+  handle('chat:runtime', () => chat.llama.info());
+  handle('chat:complete', (req) => chat.complete(req));
+  handle('chat:cancel', (reqId) => chat.cancel(reqId));
+  handle('chat:free-vram', async () => { if (jobs.gen) return { ok: false, error: 'An image is being drawn right now. Wait for it to finish.' }; await chat.llama.stop('manual'); await server.stop('manual'); return { ok: true }; });
+  handle('chat:sessions-list', (q) => chat.sessions.list(q));
+  handle('chat:sessions-get', (id) => chat.sessions.get(id));
+  handle('chat:sessions-save', (s) => chat.sessions.save(s));
+  handle('chat:sessions-remove', (id) => chat.sessions.remove(id));
+  handle('chat:sessions-export', async (id) => {
+    const md = await chat.sessions.markdown(id);
+    if (!md) return { ok: false, error: 'Chat not found.' };
+    const r = await dialog.showSaveDialog(mainWindow, { defaultPath: 'chat.md', filters: [{ name: 'Markdown', extensions: ['md'] }] });
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    await fs.promises.writeFile(r.filePath, md, 'utf8');
+    return { ok: true, file: r.filePath };
+  });
+  handle('chat:sessions-folder', async () => { const r = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] }); if (r.canceled) return null; config.patch({ chatSessionsPath: r.filePaths[0] }); return r.filePaths[0]; });
+  handle('chat:sessions-reveal', async () => { const d = chat.sessions.dir(); await fs.promises.mkdir(d, { recursive: true }); shell.openPath(d); return d; });
+  handle('chat:skills-list', () => chat.skills.list());
+  handle('chat:skills-save', (s) => chat.skills.save(s));
+  handle('chat:skills-remove', (id) => chat.skills.remove(id));
+  handle('chat:skills-hide', (id) => chat.skills.hide(id));
+  handle('chat:skills-restore', () => chat.skills.restoreHidden());
+  handle('chat:skills-add-folder', async () => {
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose a folder of skills (or one skill folder with a SKILL.md)', properties: ['openDirectory'] });
+    if (r.canceled) return { ok: false, canceled: true };
+    const folders = [...new Set([...config.get().skillsFolders, r.filePaths[0]])];
+    config.patch({ skillsFolders: folders });
+    return { ok: true, folder: r.filePaths[0], skills: await chat.skills.list() };
+  });
+  handle('chat:skills-remove-folder', async (folder) => { config.patch({ skillsFolders: config.get().skillsFolders.filter((f) => f !== folder) }); return { ok: true, skills: await chat.skills.list() }; });
+  handle('chat:skills-import', async (items) => {
+    const list = (Array.isArray(items) ? items : []).slice(0, 400).map((i) => ({ name: String(i.name || ''), data: Buffer.from(String(i.data || ''), 'base64') }));
+    const r = await chat.skills.importItems(list);
+    return { ok: true, ...r, skills: await chat.skills.list() };
+  });
+  handle('chat:skills-import-dialog', async () => {
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose skills: .skill or .zip packages, SKILL.md files, or folders', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'Skills', extensions: ['skill', 'zip', 'md'] }, { name: 'All files', extensions: ['*'] }] });
+    if (r.canceled) return { ok: false, canceled: true };
+    const items = [];
+    const walk = async (dir, rel) => {
+      for (const e of await fs.promises.readdir(dir, { withFileTypes: true })) {
+        if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) await walk(full, `${rel}/${e.name}`); else if (items.length < 400) items.push({ name: `${rel}/${e.name}`, data: await fs.promises.readFile(full) });
+      }
+    };
+    for (const p of r.filePaths) {
+      const st = await fs.promises.stat(p);
+      if (st.isDirectory()) await walk(p, path.basename(p)); else items.push({ name: path.basename(p), data: await fs.promises.readFile(p) });
+    }
+    const out = await chat.skills.importItems(items);
+    return { ok: true, ...out, skills: await chat.skills.list() };
+  });
+  handle('chat:skills-reveal', async () => { const d = chat.skills.userDir(); await fs.promises.mkdir(d, { recursive: true }); shell.openPath(d); return d; });
+
   /* models */
   handle('catalog:list', () => catalogList());
-  handle('catalog:inspect', ({ modelId, choices }) => store.inspect(findModel(modelId), choices || {}, config.get().hfToken));
+  /* models from a web link (Hugging Face / GitHub / direct file) */
+  const linkImport = require('./linkImport.cjs');
+  handle('links:lookup', (url) => linkImport.lookup(url, { token: config.get().hfToken }));
+  const saveCatalogModel = async (model) => {
+    const dir = path.join(modelsRoot(), 'catalog.d');
+    const taken = new Set(cat.allModels().map((m) => m.id));
+    let id = model.id, n = 2; while (taken.has(id)) id = `${model.id}-${n++}`;
+    model.id = id;
+    const bad = cat.validateCatalog({ ...cat.catalog, models: [model] });
+    if (bad.length) return { ok: false, error: `This choice cannot be used: ${bad[0]}` };
+    await fsp.mkdir(dir, { recursive: true });
+    await fsp.writeFile(path.join(dir, `${id}.json`), JSON.stringify(model, null, 2), 'utf8');
+    reloadUserCatalog();
+    return { ok: true, id };
+  };
+  handle('links:add', async (o) => {
+    let model;
+    try { model = linkImport.buildModel(o || {}); } catch (e) { return { ok: false, error: e.message }; }
+    return saveCatalogModel(model);
+  });
+  handle('links:build', async (o) => {
+    let model;
+    try { model = linkImport.buildFromParts(o || {}); } catch (e) { return { ok: false, error: e.message }; }
+    return saveCatalogModel(model);
+  });
+  handle('catalog:problems', () => ({ folder: path.join(modelsRoot(), 'catalog.d'), rejected: userCatalogProblems }));
+  handle('catalog:open-folder', async () => { const d = path.join(modelsRoot(), 'catalog.d'); await fs.promises.mkdir(d, { recursive: true }); await shell.openPath(d); return d; });
+  handle('catalog:inspect', ({ modelId, choices }) => store.inspect(findModel(modelId), choices || {}, config.get().hfToken, modelsRoot()));
   handle('models:download', async ({ modelId, choices }) => {
     const model = findModel(modelId);
     if (!model || model.custom) return { ok: false, error: 'Unknown model.' };
@@ -391,9 +595,50 @@ function registerIpc() {
       jobs.downloads.delete(modelId);
     }
   });
+  // Shared folders (ComfyUI-style library)
+  // "Find models I already have": recognise files by name and mark the model installed where the files are (nothing is copied or moved).
+  const adoptModels = () => cat.allModels([]).filter((m) => m && m.components);
+  const adoptScan = (folders, ignore = true) => adopt.scan({ root: modelsRoot(), folders, models: adoptModels().filter((m) => !(ignore && (config.get().adoptIgnored || []).includes(m.id))), stateOf: (id) => store.inspectFolder(modelsRoot(), id) });
+  handle('models:adopt-auto', async () => {
+    try {
+      const r = await adoptScan(config.get().modelSearchFolders || []);
+      const done = await adopt.apply({ root: modelsRoot(), found: r.found });
+      return { ok: true, scanned: r.scanned, adopted: r.found.filter((f) => done.includes(f.id)).map((f) => ({ id: f.id, name: f.name })) };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('models:adopt-preview', async ({ folder }) => {
+    try {
+      const r = await adoptScan([...(config.get().modelSearchFolders || []), ...(folder ? [folder] : [])], false);
+      return { ok: true, scanned: r.scanned, folders: r.folders, unfinished: r.unfinished, found: r.found.map((f) => ({ id: f.id, name: f.name, files: f.parts.map((p) => p.abs) })) };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('models:adopt-apply', async ({ folder, ids }) => {
+    try {
+      if (folder) config.patch({ modelSearchFolders: [...new Set([...(config.get().modelSearchFolders || []), folder])] });
+      const r = await adoptScan(config.get().modelSearchFolders || [], false);
+      const done = await adopt.apply({ root: modelsRoot(), found: r.found, ids: Array.isArray(ids) ? ids : null });
+      if (done.length) config.patch({ adoptIgnored: (config.get().adoptIgnored || []).filter((x) => !done.includes(x)) });
+      return { ok: true, adopted: r.found.filter((f) => done.includes(f.id)).map((f) => ({ id: f.id, name: f.name })) };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('models:layout-state', () => store.layoutState(modelsRoot()));
+  handle('models:layout-apply', async () => {
+    if (jobs.downloads.size || jobs.gen) return { ok: false, error: 'Wait until downloads and drawing have finished.' };
+    await chat.llama.stop('layout'); await server.stop('layout'); // files must not be in use while they move
+    try { const r = await store.applyLayout(modelsRoot(), (p) => send('models:layout-progress', p)); return { ok: true, done: r.done, total: r.moves.length, savedBytes: r.savedBytes }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('models:layout-undo', async () => {
+    if (jobs.downloads.size || jobs.gen) return { ok: false, error: 'Wait until downloads and drawing have finished.' };
+    await chat.llama.stop('layout'); await server.stop('layout');
+    try { return { ok: true, ...(await store.undoLayout(modelsRoot())) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
   handle('models:pause', (modelId) => { const c = jobs.downloads.get(modelId); if (c) { c.abort(); return true; } return false; });
   handle('models:delete', async (modelId) => {
     if (server.modelId === modelId) await server.stop('delete');
+    const was = await store.inspectFolder(modelsRoot(), modelId);
+    // a model that was only "found" is forgotten, not deleted: remember that so the automatic scan does not bring it straight back
+    if (was.adopted) config.patch({ adoptIgnored: [...new Set([...(config.get().adoptIgnored || []), modelId])] });
     return store.remove(modelsRoot(), modelId);
   });
   handle('models:custom-add', ({ name, files, steps, cfg }) => {
@@ -403,7 +648,46 @@ function registerIpc() {
     config.patch({ customModels: list });
     return { ok: true, id };
   });
-  handle('models:custom-remove', async (id) => { config.patch({ customModels: customModels().filter((m) => m.id !== id) }); if (server.modelId === id) await server.stop('delete'); return true; });
+  // Tell the app a model you added yourself can edit pictures by instruction (Qwen-Image Edit, FLUX.2 klein, ...).
+  handle('models:custom-update', ({ id, edit, maxRefs }) => {
+    const list = customModels().map((m) => (m.id === id ? { ...m, edit: Boolean(edit), maxRefs: edit ? Math.max(1, Math.min(10, Number(maxRefs) || m.maxRefs || 3)) : undefined } : m));
+    config.patch({ customModels: list });
+    return { ok: list.some((m) => m.id === id) };
+  });
+  handle('models:custom-remove', async (id) => {
+    const entry = customModels().find((m) => m.id === id);
+    config.patch({ customModels: customModels().filter((m) => m.id !== id) });
+    if (server.modelId === id) await server.stop('delete');
+    if (entry && entry.imported) {                    // files we copied into the library: remove the ones nobody else uses
+      try { for (const l of await store.unreferenced(modelsRoot(), entry.libs || [], null)) await fs.promises.rm(store.libAbs(modelsRoot(), l), { force: true }); await fs.promises.rm(path.join(modelsRoot(), id), { recursive: true, force: true }); } catch { /* leftovers are harmless */ }
+    }
+    return true;
+  });
+  // Import your own files into the shared folders (copy / move / keep in place)
+  handle('models:import', async ({ name, files, mode, steps, cfg, edit, maxRefs }) => {
+    if (jobs.importing) return { ok: false, error: 'Another import is running.' };
+    const ac = new AbortController(); jobs.importing = ac;
+    try {
+      const id = `custom-${crypto.createHash('sha1').update(JSON.stringify(files) + String(name)).digest('hex').slice(0, 8)}`;
+      const r = await importModel.importFiles({ root: modelsRoot(), id, files, mode: ['copy', 'move', 'link'].includes(mode) ? mode : 'copy', signal: ac.signal, onProgress: (p) => send('models:import-progress', p) });
+      const list = customModels().filter((m) => m.id !== id);
+      list.push({ id, name: String(name || 'My model').slice(0, 60), files: r.files, steps, cfg, edit: Boolean(edit), maxRefs: edit ? Math.max(1, Math.min(10, Number(maxRefs) || 3)) : undefined, imported: r.libs.length > 0 || mode !== 'link', libs: r.libs });
+      config.patch({ customModels: list });
+      return { ok: true, id, copiedBytes: r.copiedBytes, reusedBytes: r.reusedBytes, movedFrom: r.movedFrom };
+    } catch (err) { return { ok: false, error: err.message === 'cancelled' ? 'Import cancelled. Nothing was changed.' : err.message }; }
+    finally { jobs.importing = null; }
+  });
+  // LoRA files live in <models>/loras (copied there when you add one; files you paste there by hand are found automatically)
+  const lorasDir = () => path.join(modelsRoot(), 'loras');
+  handle('loras:import', async (file) => {
+    try { const r = await importModel.importFiles({ root: modelsRoot(), id: 'lora', files: { lora: file }, mode: 'copy' }); return { ok: true, path: r.files.lora, reused: r.reusedBytes > 0 }; }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('loras:list', async () => {
+    try { return (await fs.promises.readdir(lorasDir())).filter((n) => /\.(safetensors|gguf|sft)$/i.test(n)).sort().map((n) => ({ name: n, path: path.join(lorasDir(), n) })); } catch { return []; }
+  });
+  handle('loras:open-folder', async () => { await fs.promises.mkdir(lorasDir(), { recursive: true }); await shell.openPath(lorasDir()); return lorasDir(); });
+  handle('models:import-cancel', () => { if (jobs.importing) { jobs.importing.abort(); return true; } return false; });
   handle('models:disk', async () => ({ bytes: await store.diskUsage(modelsRoot()), path: modelsRoot() }));
 
   /* generation */
@@ -475,7 +759,7 @@ function registerIpc() {
       prompt: String(prompt || 'Editor composition').slice(0, 4000), negative: '', modelId: '', modelName: 'Editor', mode: 'txt2img',
       width, height, seed: 0, steps: 0, cfg: 0, sampler: '', strength: null, refCount: 0, seconds: 0,
     });
-    const { file, thumb, ...pub } = item;
+    const { file, thumb, srcFile, ...pub } = item;
     return { ok: true, item: pub };
   });
   handle('editor:open-image', async () => {
@@ -548,7 +832,7 @@ function registerIpc() {
       width, height, seed: Math.trunc(n(m.seed, 0)), steps: Math.trunc(n(m.steps, 0)), cfg: n(m.cfg, 0), sampler: String(m.sampler || ''),
       strength: null, refCount: Math.trunc(n(m.refCount, 0)), seconds: 0, design: sanitizeDesign(m.design),
     });
-    const { file, thumb, ...pub } = item;
+    const { file, thumb, srcFile, ...pub } = item;
     return { ok: true, item: pub };
   });
   handle('design:export', async ({ dataUrl, defaultName, format, maxBytes }) => {
@@ -659,7 +943,7 @@ function sendToRenderer(channel, ...args) {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 1040, minHeight: 680, backgroundColor: '#080F1C', title: 'Local AI Image Studio', show: false,
+    width: 1480, height: 940, minWidth: 1040, minHeight: 680, backgroundColor: '#080F1C', title: 'ImgSea | Local AI Image Studio', icon: [path.join(__dirname, '..', 'dist', 'icon.png'), path.join(__dirname, '..', 'public', 'icon.png')].find((f) => fs.existsSync(f)), show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   mainWindow.once('ready-to-show', () => { mainWindow.show(); buildMenu(); });
@@ -679,7 +963,7 @@ function createWindow() {
     const now = Date.now(); reloads = reloads.filter((t) => now - t < 60000);
     if (details.reason === 'clean-exit' || reloads.length >= 3 || !mainWindow) return;
     reloads.push(now);
-    try { dialog.showMessageBoxSync(mainWindow, { type: 'warning', title: 'Local AI Image Studio', message: 'The window ran out of memory and was restarted.', detail: `Reason: ${details.reason}. Unsaved work in the editor could not be kept. Saved projects and the gallery are not affected. Very large pictures use a lot of memory; try a smaller canvas or close other tabs' big documents.` }); } catch { /* window gone */ }
+    try { dialog.showMessageBoxSync(mainWindow, { type: 'warning', title: 'ImgSea | Local AI Image Studio', message: 'The window ran out of memory and was restarted.', detail: `Reason: ${details.reason}. Unsaved work in the editor could not be kept. Saved projects and the gallery are not affected. Very large pictures use a lot of memory; try a smaller canvas or close other tabs' big documents.` }); } catch { /* window gone */ }
     if (mainWindow) mainWindow.webContents.reload();
   });
 }
@@ -707,7 +991,8 @@ else {
       }
       const item = gallery.find(decodeURIComponent(u.pathname.replace(/^\//, '')));
       if (!item) return new Response('Not found', { status: 404 });
-      const file = u.hostname === 'thumb' && item.thumb && fs.existsSync(item.thumb) ? item.thumb : item.file;
+      const file = u.hostname === 'source' ? item.srcFile : (u.hostname === 'thumb' && item.thumb && fs.existsSync(item.thumb) ? item.thumb : item.file);
+      if (!file) return new Response('No source picture', { status: 404 });
       if (!fs.existsSync(file)) return new Response('Gone', { status: 404 });
       // The page (http://127.0.0.1 in dev, file:// when packaged) must be allowed to READ these images with
       // fetch() - needed for "Use as input" / "Edit this image" - so CORS is opened for this local-only scheme.
@@ -724,5 +1009,5 @@ else {
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  app.on('before-quit', () => { try { server && server.stop('quit'); } catch { /* quitting */ } });
+  app.on('before-quit', () => { try { chat && chat.stop(); } catch { /* quitting */ } try { server && server.stop('quit'); } catch { /* quitting */ } });
 }

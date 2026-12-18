@@ -1,4 +1,5 @@
 'use strict';
+const EV = require('./engineVersions.cjs');
 /**
  * electron/sdEngine.cjs
  * Installs and manages the stable-diffusion.cpp engine (the program that actually draws the images).
@@ -289,10 +290,16 @@ class EngineManager {
     await fsp.rm(tmp, { recursive: true, force: true });
     await fsp.mkdir(this.root, { recursive: true });
     await fsp.writeFile(this.statePath, JSON.stringify({ tag: release.tag, variant: id, dir, installedAt: new Date().toISOString(), source: release.source }, null, 2), 'utf8');
-    if (previous && previous.dir && previous.dir !== dir) await fsp.rm(previous.dir, { recursive: true, force: true }); // keep only one build
+    if (previous && previous.dir && previous.dir !== dir) await EV.prune(this.evOpts());   // keep the new build and one older one for rollback
     for (const a of picked) await fsp.rm(path.join(dlDir, a.name), { force: true });
     return { dir };
   }
+
+  evOpts() { return { root: this.root, statePath: this.statePath, exe: this.exeName('sd-server'), labels: Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.label])) }; }
+  /** Builds installed side by side (F4). */
+  versions() { return EV.list(this.evOpts()); }
+  activate(dir) { return EV.activate(this.evOpts(), dir); }
+  removeVersion(dir) { return EV.removeVersion(this.evOpts(), dir); }
 
   async remove() {
     const st = this.readState();

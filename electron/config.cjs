@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULTS = {
-  modelsPath: '',        // empty -> <userData>/models
+  workspacePath: '',     // one folder for models, Output, chats and engines (folders set one by one still win)
+  modelsPath: '',        // empty -> <workspace>/models or <userData>/models
   outputsPath: '',       // empty -> <Pictures>/Local AI Image Studio
   hfToken: '',
   downloadLimitBps: 0,   // 0 = unlimited
@@ -16,6 +17,28 @@ const DEFAULTS = {
   lastModelId: '',
   threads: 0,
   acknowledgedNotice: false,
+  updateUrl: '',             // address of the owner's latest.json (https); empty = "Check for updates" asks for it
+  updateOnStart: true,       // look for updates in the background when the app starts (at most every 12 hours; silent when offline)
+  updatePrerelease: false,   // also announce pre-release versions
+  lastUpdateCheckAt: 0,      // time of the last check (ms since 1970), for the 12-hour limit
+  dismissedUpdateVersion: '',// "Skip this version": the banner stays away for this version
+  // Prompt tab (chat)
+  chatModels: [],            // located .gguf files: {id,name,file,mmproj}
+  skillsFolders: [],         // any folders the owner pasted
+  modelSearchFolders: [],    // extra folders the owner asked to look through for models they already have (files stay where they are)
+  adoptIgnored: [],          // model ids the owner removed after they were found; the automatic scan leaves them out until "Find models I already have" is used
+  hiddenSkills: [],          // ids of skills the owner removed from the list (bundled and folder skills cannot be deleted, so they are hidden; Restore brings them back)
+  chatSessionsPath: '',      // empty -> <userData>/chats
+  chatAutoGenerate: 'ask',   // ask | auto
+  chatMemory: 'one',         // one | both
+  chatCtx: 8192,
+  chatTemp: 0.7,
+  chatTopP: 0.9,
+  chatMaxTokens: 1536,
+  chatGpuLayers: 99,
+  customLlamaPath: '',
+  defaultChatModelId: '',
+  chatSystemPrompt: '',
 };
 
 class Config {
@@ -36,12 +59,31 @@ class Config {
   patch(p = {}) {
     const d = this.data;
     const str = (k) => { if (typeof p[k] === 'string') d[k] = p[k].trim(); };
-    ['modelsPath', 'outputsPath', 'hfToken', 'customServerPath', 'lastModelId'].forEach(str);
+    ['workspacePath', 'modelsPath', 'outputsPath', 'hfToken', 'customServerPath', 'lastModelId', 'updateUrl'].forEach(str);
     if (['tested', 'latest'].includes(p.engineChannel)) d.engineChannel = p.engineChannel;
     if (['auto', 'low', 'high'].includes(p.memoryMode)) d.memoryMode = p.memoryMode;
     for (const [k, lo, hi] of [['downloadLimitBps', 0, 1e10], ['idleMinutes', 0, 24 * 60], ['threads', 0, 256]]) {
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, Math.round(p[k])));
     }
+    ['chatSessionsPath', 'customLlamaPath', 'defaultChatModelId'].forEach(str);
+    if (typeof p.chatSystemPrompt === 'string') d.chatSystemPrompt = p.chatSystemPrompt.slice(0, 4000);
+    if (['ask', 'auto'].includes(p.chatAutoGenerate)) d.chatAutoGenerate = p.chatAutoGenerate;
+    if (['one', 'both'].includes(p.chatMemory)) d.chatMemory = p.chatMemory;
+    for (const [k, lo, hi] of [['chatCtx', 1024, 131072], ['chatMaxTokens', 64, 16384], ['chatGpuLayers', 0, 999]]) {
+      if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, Math.round(p[k])));
+    }
+    for (const [k, lo, hi] of [['chatTemp', 0, 2], ['chatTopP', 0.05, 1]]) {
+      if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, p[k]));
+    }
+    if (Array.isArray(p.modelSearchFolders)) d.modelSearchFolders = [...new Set(p.modelSearchFolders.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 20);
+    if (Array.isArray(p.adoptIgnored)) d.adoptIgnored = [...new Set(p.adoptIgnored.filter((x) => typeof x === 'string' && x.trim()))].slice(0, 200);
+    if (Array.isArray(p.hiddenSkills)) d.hiddenSkills = [...new Set(p.hiddenSkills.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 200);
+    if (Array.isArray(p.skillsFolders)) d.skillsFolders = [...new Set(p.skillsFolders.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 20);
+    if (Array.isArray(p.chatModels)) d.chatModels = p.chatModels.filter((m) => m && typeof m.id === 'string' && typeof m.file === 'string').map((m) => ({ id: m.id, name: String(m.name || m.id).slice(0, 120), file: m.file, mmproj: typeof m.mmproj === 'string' ? m.mmproj : '' })).slice(0, 50);
+    if (typeof p.updateOnStart === 'boolean') d.updateOnStart = p.updateOnStart;
+    if (typeof p.updatePrerelease === 'boolean') d.updatePrerelease = p.updatePrerelease;
+    if (Number.isFinite(p.lastUpdateCheckAt)) d.lastUpdateCheckAt = Math.max(0, Math.round(p.lastUpdateCheckAt));
+    if (typeof p.dismissedUpdateVersion === 'string') d.dismissedUpdateVersion = p.dismissedUpdateVersion.slice(0, 40);
     if (typeof p.acknowledgedNotice === 'boolean') d.acknowledgedNotice = p.acknowledgedNotice;
     if (Array.isArray(p.customModels)) d.customModels = p.customModels.filter((m) => m && typeof m.id === 'string' && m.files && typeof m.files === 'object');
     this.save();
