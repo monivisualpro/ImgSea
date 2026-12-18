@@ -48,7 +48,7 @@
       }
     ],
     "icon": "public/icon.png",
-    "artifactName": "ImgSea-Setup-${version}-${arch}.${ext}"
+    "artifactName": "ImgSea-Local AI Image Studio v${version}.${ext}"
   },
   "mac": {
     "target": [
@@ -68,7 +68,8 @@
       }
     ],
     "category": "public.app-category.graphics-design",
-    "icon": "public/icon.png"
+    "icon": "public/icon.png",
+    "artifactName": "ImgSea-Local AI Image Studio macOS-${arch} v${version}.${ext}"
   },
   "linux": {
     "target": [
@@ -87,6 +88,7 @@
     ],
     "category": "Graphics",
     "icon": "public/icon.png",
+    "artifactName": "ImgSea-Local AI Image Studio Linux-${arch} v${version}.${ext}",
     "maintainer": "Moni Visual Pro",
     "synopsis": "Local AI image studio"
   },
@@ -97,9 +99,9 @@
     "createStartMenuShortcut": true,
     "shortcutName": "ImgSea"
   },
-  "artifactName": "ImgSea-${version}-${os}-${arch}.${ext}",
+  "artifactName": "ImgSea-Local AI Image Studio-${os}-${arch} v${version}.${ext}",
   "portable": {
-    "artifactName": "ImgSea-Portable-${version}-${arch}.${ext}"
+    "artifactName": "ImgSea-Local AI Image Studio portable v${version}.${ext}"
   },
   "publish": null,
   "asarUnpack": [

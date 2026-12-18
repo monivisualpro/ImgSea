@@ -9,6 +9,8 @@ echo  Building ImgSea ^| Local AI Image Studio  -  output\windows, output\linux,
 echo ============================================================
 call npm install --legacy-peer-deps || (echo npm install failed & pause & exit /b 1)
 call npm run build || (echo Web build failed & pause & exit /b 1)
+for /f "delims=" %%V in ('npm pkg get version') do set "APP_VERSION=%%~V"
+if not defined APP_VERSION (echo Could not read the app version from package.json & pause & exit /b 1)
 
 set "CSC_IDENTITY_AUTO_DISCOVERY=false"
 set "WIN_OK=FAILED"
@@ -18,7 +20,10 @@ echo.
 echo [1/3] Windows  (installer + portable exe)  ->  output\windows
 if exist output\windows rmdir /s /q output\windows
 call npx electron-builder --win --config electron-builder.json --publish never --config.directories.output=output/windows
-if not errorlevel 1 set "WIN_OK=OK"
+if not errorlevel 1 (
+  powershell -NoProfile -Command "Compress-Archive -LiteralPath 'output\windows\ImgSea-Local AI Image Studio portable v!APP_VERSION!.exe' -DestinationPath 'output\windows\ImgSea-Local AI Image Studio portable v!APP_VERSION!.zip' -Force"
+  if not errorlevel 1 set "WIN_OK=OK"
+)
 
 echo.
 echo [2/3] Linux  (tar.gz)  ->  output\linux

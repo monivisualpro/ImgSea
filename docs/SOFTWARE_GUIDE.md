@@ -45,7 +45,7 @@ The program itself is an Electron desktop application. The numbers below come fr
 
 | System | Status |
 |---|---|
-| **Windows 10/11, 64-bit** | Installer and portable build are configured. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
+| **Windows 10/11, 64-bit** | Versioned installer (`ImgSea-Local AI Image Studio v<version>.exe`), portable executable, and a ZIP containing that executable are built. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
 | **macOS** (Apple silicon and Intel) | Packaging is configured (dmg / zip). The pinned image engine includes an **Apple silicon (arm64, Metal)** build only; Intel Macs have no matching engine in the pinned list. |
 | **Linux x86-64** | AppImage / tar.gz configured. Engine builds: CPU, Vulkan, ROCm. |
 

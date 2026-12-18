@@ -1,7 +1,7 @@
 name: Build installers (Windows, macOS, Linux)
 
 # Run by hand: GitHub > Actions > "Build installers" > Run workflow.
-# Run by tag:  git tag v1.2.0 && git push origin v1.2.0  (also attaches the installers to a GitHub Release).
+# Run by tag:  git tag v1.0.0 && git push origin v1.0.0  (then v1.0.1, v1.0.2, ... for later releases).
 on:
   workflow_dispatch:
   push:
@@ -51,6 +51,12 @@ jobs:
         env:
           # No code-signing certificate is configured: Windows shows SmartScreen and macOS Gatekeeper warnings.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Package Windows portable executable as ZIP
+        if: matrix.folder == 'windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Compress-Archive -LiteralPath "output/windows/ImgSea-Local AI Image Studio portable v$version.exe" -DestinationPath "output/windows/ImgSea-Local AI Image Studio portable v$version.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.folder }}

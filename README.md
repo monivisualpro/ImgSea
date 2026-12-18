@@ -8,12 +8,12 @@ Developed by **Moni Visual Pro**. Built with Electron, React 19, TypeScript, Vit
 - **Create:** text to image, image to image, edit by instruction, style and structure references, LoRA add-ons, prompt history, queue.
 - **Thumbnail Designer:** templates (YouTube, Instagram, print sizes), live text layers in English, Hindi, Urdu and Arabic drawn by the app, print PDF with bleed and a colour-managed CMYK TIFF, OCR spelling check.
 - **Edit tab:** layers, masks, smart objects, 100+ filters, type engine, pen pressure for graphics tablets, dockable and detachable panels, nested classic menus, AI object selection, fill, upscale.
-- **Prompt (chat):** a local chat model (llama.cpp + Qwen or any .gguf) writes prompts for your image model, reads attached pictures, uses bundled per-model prompting skills and your own skills folders, and can draw or hand the result to Create, Thumbnail Designer or Edit. Ask-first or automatic. Click pictures to enlarge, drag them back into the chat to ask for changes, collapsible gallery, picture-shape menu, progress percentage, style chips, saved prompts, drag-and-drop skill import. See `docs/PROMPT_TAB_UPGRADE_PLAN.md`.
+- **Prompt (chat):** a local chat model (llama.cpp + Qwen or any .gguf) writes prompts for your image model, reads attached pictures, uses bundled per-model prompting skills and your own skills folders, and can draw or hand the result to Create, Thumbnail Designer or Edit. Ask-first or automatic. Click pictures to enlarge, drag them back into the chat to ask for changes, collapsible gallery, picture-shape menu, progress percentage, style chips, saved prompts, drag-and-drop skill import. See chapter 9A of [`docs/SOFTWARE_GUIDE.md`](docs/SOFTWARE_GUIDE.md).
 - **Batch Prompt:** many prompts at once, shown as a grid; click a picture to preview it.
 - **Gallery and Models:** search, reuse settings, download models with their licences shown.
 
 ## Screens and guide
-The full **User Guide** (what each button does, which values to use, system requirements) is in [`docs/SOFTWARE_GUIDE.pdf`](docs/SOFTWARE_GUIDE.pdf) and [`docs/SOFTWARE_GUIDE.md`](docs/SOFTWARE_GUIDE.md). The older long README is [`docs/DETAILED_README.md`](docs/DETAILED_README.md). What is built, partial or not planned: [`docs/FEATURE_STATUS.md`](docs/FEATURE_STATUS.md).
+The full **User Guide** (what each button does, which values to use, system requirements) is in [`docs/SOFTWARE_GUIDE.pdf`](docs/SOFTWARE_GUIDE.pdf) and [`docs/SOFTWARE_GUIDE.md`](docs/SOFTWARE_GUIDE.md). The older long README is [`docs/DETAILED_README.md`](docs/DETAILED_README.md). Editor limitations and unavailable features are listed in the detailed README and the "Implementing and not planned" sections of the user guide.
 
 ## Run from source
 Needs Node.js 20 or newer.
@@ -29,7 +29,7 @@ npm run build
 npm run electron:build      # Windows installer, into output/windows
 ./build-all.sh              # macOS or Linux
 ```
-Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux; pushing a tag such as `v1.2.0` publishes a Release. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
+Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux. For the first release, push tag `v1.0.0`; later releases can use `npm version patch` (for example, `v1.0.1`) to update the version, commit and tag together. See [`docs/RELEASING.md`](docs/RELEASING.md) for the short release steps and website manifest update. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
 
 ## Tests
 ```bash

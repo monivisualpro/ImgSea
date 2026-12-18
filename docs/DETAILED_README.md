@@ -84,7 +84,7 @@ Healing, Spot healing, Patch, Clone Source and Select and Mask use algorithms ad
 
 ### Themes and the wider tool set (v21)
 - **View ▸ Theme**: Studio Navy (default), Dark Grey, Medium Grey, Light Grey.
-- New tools: Blur, Sharpen, Rectangle / Ellipse / Triangle / Polygon / Line / Custom shape, Freeform pen, Curvature pen, Vertical type and Vertical type mask, Art history brush, Mixer brush, Content-aware move, Frame, Slice and Slice select (File ▸ Export Slices… saves a ZIP of PNGs). Artboard is not built. Details and limits: `docs/FEATURE_STATUS.md`.
+- New tools: Blur, Sharpen, Rectangle / Ellipse / Triangle / Polygon / Line / Custom shape, Freeform pen, Curvature pen, Vertical type and Vertical type mask, Art history brush, Mixer brush, Content-aware move, Frame, Slice and Slice select (File ▸ Export Slices… saves a ZIP of PNGs). Artboard is not built. Details and limits: `docs/SOFTWARE_GUIDE.md`.
 
 ### Pen tool and Paths (new)
 
@@ -154,14 +154,14 @@ They run with ONNX Runtime (WebAssembly, on the CPU) in a background worker insi
 
 - **Licences:** Small is Apache-2.0. Base and Large are CC-BY-NC-4.0 (non-commercial) and are not enabled.
 - **Model file:** there is no automatic download, because the size and SHA-256 of an ONNX export could not be verified when this was built. Get an ONNX export of Depth Anything V2 Small (for example the community conversion `onnx-community/depth-anything-v2-small`, Apache-2.0 per its card), then *Models ▸ Depth Anything V2 Small ▸ Import .onnx file…*. The app records the real size and SHA-256. Compare them with the source page.
-- See `docs/FEATURE_STATUS.md` for the full implemented / partial / unavailable matrix of the Editor.
+- See the Editor chapters and limitations in `docs/SOFTWARE_GUIDE.md` for the implemented features and documented limits.
 - **User guide:** `docs/SOFTWARE_GUIDE.pdf` (and `.md`) explains every page, button and tool, which values to use, and the system requirements. Rebuild it with `docs/guide/build.sh`.
 
 ### Editor limitations (please read)
 
 - **Inpainting quality depends on the model.** The editor sends the picture, a mask and your prompt to stable-diffusion.cpp (`mask_image`). The request, masking, crop, paste-back and layer logic are tested; real inpainting results on your GPU could **not** be tested in the build environment, so try *Remove it* on a small area first. If results ignore the mask, raise Strength, grow the mask a few pixels, or try another model. Models without Image → Image support cannot be used for this.
 - **Memory.** Every layer is a full bitmap, so a 4K document with many layers uses a lot of RAM (and 30 undo steps keep copies of changed layers). Keep documents ≤ 4096 px for smooth work.
-- **Not available (the UI does not pretend otherwise):** macro *recording* (Actions are fixed built-in workflows), CMYK/Lab/16-bit editing, OpenEXR, WebGPU acceleration, floating document windows, toolbar re-ordering, and the tools marked *unavailable* in `docs/FEATURE_STATUS.md`.
+- **Not available (the UI does not pretend otherwise):** macro *recording* (Actions are fixed built-in workflows), CMYK/Lab/16-bit editing, OpenEXR, WebGPU acceleration, floating document windows, toolbar re-ordering, and other unavailable tools described in `docs/SOFTWARE_GUIDE.md`.
 - **Text layers** become plain pixels if you paint on them.
 
 ## Models (all verified against their repositories at build time; sizes shown are the download)
@@ -227,17 +227,19 @@ Double-click **build-windows-exe.bat** on Windows. It creates:
 
 | Folder | Contents | Built by |
 |---|---|---|
-| `output/windows` | Setup installer (.exe) + portable .exe | Windows |
-| `output/linux` | `.tar.gz` (AppImage too when built on Linux) | Windows or Linux |
-| `output/macOS` | `.dmg` + `.zip` (Apple Silicon and Intel) | **a Mac only** |
+| `output/windows` | `ImgSea-Local AI Image Studio v<version>.exe` installer, portable `.exe`, and portable `.zip` | Windows |
+| `output/linux` | `.AppImage` + `.tar.gz` (`ImgSea-Local AI Image Studio Linux-x64 v<version>.*`) | Windows or Linux |
+| `output/macOS` | `.dmg` + `.zip` for `arm64` and `x64` (`ImgSea-Local AI Image Studio macOS-<arch> v<version>.*`) | **a Mac only** |
 
-Apple only allows macOS apps to be built on a Mac, so on Windows the `output/macOS` folder contains instructions instead. Run `./build-all.sh` on a Mac to fill it, or use the included GitHub Actions workflow (`.github/workflows/build.yml`, Actions tab -> *Build installers* -> *Run workflow*), which type-checks, runs the unit tests and builds all three installers (downloads named `installer-windows`, `installer-macOS`, `installer-linux`). Pushing a tag such as `v1.2.0` also publishes them, with checksums, as a GitHub Release. The workflow has not been run on GitHub from here, so the first run may need small fixes. Builds are unsigned: on a Mac right-click the app > Open the first time; Windows SmartScreen may ask for "More info > Run anyway".
+Apple only allows macOS apps to be built on a Mac, so on Windows the `output/macOS` folder contains instructions instead. Run `./build-all.sh` on a Mac to fill it, or use the included GitHub Actions workflow (`.github/workflows/build.yml`, Actions tab -> *Build installers* -> *Run workflow*), which type-checks, runs the unit tests and builds all three installers (downloads named `installer-windows`, `installer-macOS`, `installer-linux`). Push `v1.0.0` for the first release; for later patch versions, `npm version patch` increments package files and creates the matching tag. See `docs/RELEASING.md` for the release and website-manifest steps. Builds are unsigned: on a Mac right-click the app > Open the first time; Windows SmartScreen may ask for "More info > Run anyway".
+
+The Windows ZIP contains the portable executable. The release manifest example at `docs/latest.json.example` points the updater to the Windows installer, the architecture-matched macOS DMG, and the Linux AppImage; all generated assets remain available on the GitHub Release for manual download.
 
 ## Tests
 
 ```bash
 npm run lint                # TypeScript type check
-npm test                    # engine, models, downloads, gallery, server, design, batch, upscaler, editor logic (uses real GitHub downloads)
+npm test                    # engine, models, downloads, gallery, server, design, batch, upscaler, editor logic (download behavior uses a local HTTP test server)
 npm run test:electron       # boots the real app headless and drives the UI (Linux: needs xvfb)
 ```
 

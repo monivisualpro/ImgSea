@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "softwareId": "imgsea",
+  "name": "ImgSea",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "prerelease": false,
+  "releaseDate": "2026-12-20T10:00:00Z",
+  "notes": "Release notes go here.",
+  "releasePage": "https://github.com/OWNER/REPO/releases/tag/v1.0.0",
+  "platforms": {
+    "windows": {
+      "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20v1.0.0.exe",
+      "fileName": "ImgSea-Local AI Image Studio v1.0.0.exe",
+      "arch": "x64",
+      "format": "installer",
+      "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
+      "checksumStatus": "manual"
+    },
+    "macos": {
+      "variants": {
+        "arm64": {
+          "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20macOS-arm64%20v1.0.0.dmg",
+          "fileName": "ImgSea-Local AI Image Studio macOS-arm64 v1.0.0.dmg",
+          "arch": "arm64",
+          "format": "dmg",
+          "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
+          "checksumStatus": "manual"
+        },
+        "x64": {
+          "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20macOS-x64%20v1.0.0.dmg",
+          "fileName": "ImgSea-Local AI Image Studio macOS-x64 v1.0.0.dmg",
+          "arch": "x64",
+          "format": "dmg",
+          "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
+          "checksumStatus": "manual"
+        }
+      }
+    },
+    "linux": {
+      "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20Linux-x64%20v1.0.0.AppImage",
+      "fileName": "ImgSea-Local AI Image Studio Linux-x64 v1.0.0.AppImage",
+      "arch": "x64",
+      "format": "AppImage",
+      "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
+      "checksumStatus": "manual"
+    }
+  }
+}

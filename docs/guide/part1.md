@@ -45,7 +45,7 @@ The program itself is an Electron desktop application. The numbers below come fr
 
 | System | Status |
 |---|---|
-| **Windows 10/11, 64-bit** | Installer and portable build are configured. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
+| **Windows 10/11, 64-bit** | Versioned installer (`ImgSea-Local AI Image Studio v<version>.exe`), portable executable, and a ZIP containing that executable are built. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
 | **macOS** (Apple silicon and Intel) | Packaging is configured (dmg / zip). The pinned image engine includes an **Apple silicon (arm64, Metal)** build only; Intel Macs have no matching engine in the pinned list. |
 | **Linux x86-64** | AppImage / tar.gz configured. Engine builds: CPU, Vulkan, ROCm. |
 
@@ -541,7 +541,7 @@ ImgSea marks a model as installed only when it knows where every file is. Models
 - **Limits.** Matching is by file name, so a renamed file is not recognised (use **+ Add my own model** for those). Loose names such as `...-Q8_0.gguf` must contain the model name. A model with an unfinished download is left alone: open its card and press Download to finish it. If you moved or renamed a file later, the model shows as incomplete again.
 
 ## Checking for updates (v41)
-When a newer version exists, an **Update** button appears in the top bar. Click it to read what is new, see the file name, size and checksum, then **Download Update** (opens your browser), **View Release Notes**, or **Skip this version**. The app looks quietly at start-up (at most every 12 hours, nothing happens when offline) and you can press **Check for updates** in **Environment > Updates** any time. There you can also switch the start-up check off, include pre-releases, or use your own address (**Reset** goes back to the standard one). The app never downloads or installs anything itself. Publishing steps and the file format are in `docs/UPDATES.md`.
+When a newer version exists, an **Update** button appears in the top bar. Click it to read what is new, see the file name, size and checksum, then **Download Update** (opens your browser), **View Release Notes**, or **Skip this version**. The app looks quietly at start-up (at most every 12 hours, nothing happens when offline) and you can press **Check for updates** in **Environment > Updates** any time. There you can also switch the start-up check off, include pre-releases, or use your own address (**Reset** goes back to the standard one). The app never downloads or installs anything itself.
 
 ## Starting and building on macOS and Linux (v41)
 Open a terminal in the project folder and run `./START-HERE.sh` to start the app (it installs what is missing the first time; Node.js 20 or newer is needed). `./build.sh` builds an installer into `output/mac` or `output/linux` (macOS on a Mac, Linux on Linux). If the window does not open on Linux, try `IMGSEA_NO_SANDBOX=1 ./START-HERE.sh`. These scripts were checked for syntax only; they were not run on a Mac or Linux desktop.
