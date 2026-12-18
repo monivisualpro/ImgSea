@@ -21,10 +21,10 @@ t('installer artifact names match the published platform naming', () => {
 t('update manifest example selects filenames built for each platform', () => {
   const u = require('../electron/updates.cjs');
   const example = JSON.parse(fs.readFileSync(path.join(root, 'docs/latest.json.example'), 'utf8'));
-  assert.equal(u.parseManifest(example, 'win32', 'x64').asset.fileName, 'ImgSea-Local AI Image Studio v1.0.0.exe');
-  assert.equal(u.parseManifest(example, 'darwin', 'arm64').asset.fileName, 'ImgSea-Local AI Image Studio macOS-arm64 v1.0.0.dmg');
-  assert.equal(u.parseManifest(example, 'darwin', 'x64').asset.fileName, 'ImgSea-Local AI Image Studio macOS-x64 v1.0.0.dmg');
-  assert.equal(u.parseManifest(example, 'linux', 'x64').asset.fileName, 'ImgSea-Local AI Image Studio Linux-x64 v1.0.0.AppImage');
+  assert.equal(u.parseManifest(example, 'win32', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.v1.0.0.exe');
+  assert.equal(u.parseManifest(example, 'darwin', 'arm64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg');
+  assert.equal(u.parseManifest(example, 'darwin', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg');
+  assert.equal(u.parseManifest(example, 'linux', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage');
 });
 t('asar path is rewritten to the unpacked folder (and ordinary paths are left alone)', () => {
   const o = require('../electron/ocr.cjs'), s = path.sep; assert.equal(o._unpacked(`${s}r${s}app.asar${s}node_modules${s}x`), `${s}r${s}app.asar.unpacked${s}node_modules${s}x`); assert.equal(o._unpacked(`${s}r${s}node_modules${s}x`), `${s}r${s}node_modules${s}x`);

@@ -5,45 +5,49 @@
   "version": "1.0.0",
   "tag": "v1.0.0",
   "prerelease": false,
-  "releaseDate": "2026-12-20T10:00:00Z",
-  "notes": "Release notes go here.",
-  "releasePage": "https://github.com/OWNER/REPO/releases/tag/v1.0.0",
+  "releaseDate": "2026-12-18T16:11:43Z",
+  "notes": "ImgSea v1.0.0",
+  "releasePage": "https://github.com/monivisualpro/ImgSea/releases/tag/v1.0.0",
   "platforms": {
     "windows": {
-      "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20v1.0.0.exe",
-      "fileName": "ImgSea-Local AI Image Studio v1.0.0.exe",
+      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.v1.0.0.exe",
+      "fileName": "ImgSea-Local.AI.Image.Studio.v1.0.0.exe",
+      "sizeBytes": 160356834,
       "arch": "x64",
       "format": "installer",
-      "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
-      "checksumStatus": "manual"
+      "sha256": "2a2f74d9c8f1b4af444238b5892ab2ca13eadab3265627c2c828980a2893b6d8",
+      "checksumStatus": "verified"
     },
     "macos": {
       "variants": {
         "arm64": {
-          "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20macOS-arm64%20v1.0.0.dmg",
-          "fileName": "ImgSea-Local AI Image Studio macOS-arm64 v1.0.0.dmg",
+          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg",
+          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg",
+          "sizeBytes": 186746295,
           "arch": "arm64",
           "format": "dmg",
-          "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
-          "checksumStatus": "manual"
+          "sha256": "08c573ab53c3110ad0469885b0c8d625c57597918d029706f1ad0062c52048a4",
+          "checksumStatus": "verified"
         },
         "x64": {
-          "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20macOS-x64%20v1.0.0.dmg",
-          "fileName": "ImgSea-Local AI Image Studio macOS-x64 v1.0.0.dmg",
+          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg",
+          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg",
+          "sizeBytes": 190559838,
           "arch": "x64",
           "format": "dmg",
-          "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
-          "checksumStatus": "manual"
+          "sha256": "bde0e45ac835701103df13747adb8373b672b98a4ff039f1b088f23df535e993",
+          "checksumStatus": "verified"
         }
       }
     },
     "linux": {
-      "url": "https://github.com/OWNER/REPO/releases/download/v1.0.0/ImgSea-Local%20AI%20Image%20Studio%20Linux-x64%20v1.0.0.AppImage",
-      "fileName": "ImgSea-Local AI Image Studio Linux-x64 v1.0.0.AppImage",
+      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage",
+      "fileName": "ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage",
+      "sizeBytes": 184361476,
       "arch": "x64",
       "format": "AppImage",
-      "sha256": "REPLACE_WITH_64_HEX_CHARACTERS",
-      "checksumStatus": "manual"
+      "sha256": "05a75a43e29ef6175a2196a841310bdeec40f5d15f45b15654f72c9bf71f358e",
+      "checksumStatus": "verified"
     }
   }
 }
