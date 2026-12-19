@@ -3,7 +3,7 @@
  * so the toolbar, the shortcut system, the Tool Reference and the tests all read the same table.
  *
  * `status`: 'implemented' = real behaviour, 'partial' = works with a stated limit, 'unavailable' = not built (shown disabled with the reason).
- * Shortcuts follow the common convention where the tool exists. Differences are listed in docs/FEATURE_STATUS.md.
+ * Shortcuts follow the common convention where the tool exists. Differences are listed in docs/SOFTWARE_GUIDE.md.
  */
 import type { ToolId } from './types.ts';
 
