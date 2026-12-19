@@ -1,19 +1,63 @@
+<div align="center">
+
+<img src="public/icon.png" alt="ImgSea logo" width="96" />
+
 # ImgSea | Local AI Image Studio
 
-A private desktop app (Windows, macOS, Linux) that makes **posters and YouTube thumbnails with real, correctly spelled text**, and edits pictures in a classic editor. Everything runs on your own computer: prompts and images never leave it.
+**Make posters and YouTube thumbnails with real, correctly spelled text, and edit pictures in a layered editor. All on your own computer.**
 
-Developed by **Moni Visual Pro**. Built with Electron, React 19, TypeScript, Vite and Tailwind 4. Image generation uses [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), so no Python or ComfyUI is needed.
+[![Latest release](https://img.shields.io/github/v/release/monivisualpro/ImgSea?style=flat-square&color=247bff)](https://github.com/monivisualpro/ImgSea/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/monivisualpro/ImgSea/total?style=flat-square&color=36c8ff)](https://github.com/monivisualpro/ImgSea/releases)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-247bff?style=flat-square)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-111d30?style=flat-square)
+![Works offline](https://img.shields.io/badge/works-offline-111d30?style=flat-square)
 
-## What it does
-- **Create:** text to image, image to image, edit by instruction, style and structure references, LoRA add-ons, prompt history, queue.
-- **Thumbnail Designer:** templates (YouTube, Instagram, print sizes), live text layers in English, Hindi, Urdu and Arabic drawn by the app, print PDF with bleed and a colour-managed CMYK TIFF, OCR spelling check.
-- **Edit tab:** layers, masks, smart objects, 100+ filters, type engine, pen pressure for graphics tablets, dockable and detachable panels, nested classic menus, AI object selection, fill, upscale.
-- **Prompt (chat):** a local chat model (llama.cpp + Qwen or any .gguf) writes prompts for your image model, reads attached pictures, uses bundled per-model prompting skills and your own skills folders, and can draw or hand the result to Create, Thumbnail Designer or Edit. Ask-first or automatic. Click pictures to enlarge, drag them back into the chat to ask for changes, collapsible gallery, picture-shape menu, progress percentage, style chips, saved prompts, drag-and-drop skill import. See chapter 9A of [`docs/SOFTWARE_GUIDE.md`](docs/SOFTWARE_GUIDE.md).
-- **Batch Prompt:** many prompts at once, shown as a grid; click a picture to preview it.
-- **Gallery and Models:** search, reuse settings, download models with their licences shown.
+[**Download the latest release**](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
 
-## Screens and guide
-The full **User Guide** (what each button does, which values to use, system requirements) is in [`docs/SOFTWARE_GUIDE.pdf`](docs/SOFTWARE_GUIDE.pdf) and [`docs/SOFTWARE_GUIDE.md`](docs/SOFTWARE_GUIDE.md). The older long README is [`docs/DETAILED_README.md`](docs/DETAILED_README.md). Editor limitations and unavailable features are listed in the detailed README and the "Implementing and not planned" sections of the user guide.
+[![ImgSea Prompt tab: chat, picture cards and the gallery side panel](docs/images/prompt-tab.jpg)](docs/images/prompt-tab.jpg)
+
+</div>
+
+Prompts and pictures never leave your computer. Developed by **Moni Visual Pro**. Built with Electron, React 19, TypeScript, Vite and Tailwind 4. Images are drawn by [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), so you do not need Python or ComfyUI.
+
+## Features
+
+| | |
+|---|---|
+| [![Text to Image](docs/images/create-text-to-image.jpg)](docs/images/create-text-to-image.jpg)<br>**Text to Image**<br>Choose a model, write a prompt, pick a picture shape and size, and press Generate. Negative prompt, LoRA add-ons, wildcards, a character sheet helper, prompt history and a "Recent" strip are on the same screen. | [![Image to Image](docs/images/create-image-to-image.jpg)](docs/images/create-image-to-image.jpg)<br>**Image to Image**<br>Restyle a picture, edit it by instruction ("make it night"), change one area, or expand the picture. Add up to three reference pictures on models that support it. A 3D camera-angle control uses a Multiple Angles LoRA, and a Before / After switch compares the result. |
+| [![Thumbnail Designer, step 1: design](docs/images/create-thumbnail-designer.jpg)](docs/images/create-thumbnail-designer.jpg)<br>**Thumbnail Designer: design**<br>Start from a template, pick a format (YouTube 1920x1080, 1280x720 and more), describe the picture, choose a look, add a person or reference photo, and let the app draw the background. You can let the model draw the words, or keep the text sharp by adding it in step 2. An OCR spelling check reads the result back. | [![Thumbnail Designer, step 2: text](docs/images/create-thumbnail-text.jpg)](docs/images/create-thumbnail-text.jpg)<br>**Thumbnail Designer: text**<br>Add title, subtitle, badge and footer layers that stay editable. Fonts and colours come from a Brand kit. The app detects the script and direction, and draws English, Hindi, Urdu and Arabic itself, so the letters are always spelled right. Export PNG or JPG, or upscale. |
+| [![Edit tab](docs/images/edit-tab.jpg)](docs/images/edit-tab.jpg)<br>**Edit tab**<br>A layered editor with menus, tools, layers, masks and history. The AI Tools panel has Remove Background, Object Selection, Inpainting (remove or change a painted area), Outpainting and New Background. Your gallery is in a strip at the bottom. | [![Gallery picture viewer](docs/images/create-image-selection.jpg)](docs/images/create-image-selection.jpg)<br>**Gallery and picture viewer**<br>Open any picture to see the prompt and settings. From there you can reuse the settings, edit it, add text (poster or thumbnail), open it in the editor, make a depth map or cut-out mask, upscale 2x to 8x, add regional prompts, make a seamless tile, copy the prompt, favourite, save or delete. |
+| [![Models tab](docs/images/models-tab.jpg)](docs/images/models-tab.jpg)<br>**Models**<br>Each model card shows its size, tags and licence (including whether commercial use is allowed) before you download. Filter by Installed, Fits my PC or Commercial OK. Find models you already have, build a model from parts, or add your own. | [![Environment settings](docs/images/settings-environment.jpg)](docs/images/settings-environment.jpg)<br>**Environment**<br>Update check, a read-only Health check of your graphics card and disk space, the image engine (CUDA, Vulkan or CPU) and the chat engine for the Prompt tab. Installing an engine is one small download. |
+
+### Prompt tab (local chat)
+A local chat model (llama.cpp with Qwen or any `.gguf`) writes prompts for your image model, reads pictures you attach, uses bundled per-model prompting skills and your own skills folders, and can draw the result or hand it to Create, Thumbnail Designer or Edit. Use **Plan** to approve each step, or **Agent** to let it run. Type `/` in the message box for attachments, skills and gallery pictures. The gallery panel on the right can be resized and hidden.
+
+### Also included
+- **Batch Prompt:** run many prompts at once and view them as a grid.
+- **Editor extras:** smart objects, 100+ filters, a type engine, pen pressure for graphics tablets, dockable panels, print PDF with bleed and a colour-managed CMYK TIFF.
+- **Updates:** a quiet check against your own update address. Nothing is downloaded or installed automatically.
+- **Local-first:** no account, no cloud calls for drawing. Downloading a model or an engine needs the internet once.
+
+## Download
+
+Get the newest version from the [**latest release**](https://github.com/monivisualpro/ImgSea/releases/latest). Every release lists its files and a `SHA256SUMS.txt` to verify them.
+
+| System | File (v1.0.0) | Notes |
+|---|---|---|
+| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.v1.0.0.exe) | Also a portable `.exe` and `.zip` on the release page |
+| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg) | A `.zip` is also on the release page |
+| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg) | A `.zip` is also on the release page |
+| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage) | A `.tar.gz` is also on the release page |
+
+> Installers are **not code-signed** yet, so Windows SmartScreen and macOS Gatekeeper will warn the first time. Check the file against `SHA256SUMS.txt` if you want to be sure.
+
+**First start:** open **Models > Environment** and install the image engine, then **Models** and download a model (FLUX.2 [klein] 4B is a good first choice), then go to **Create**.
+
+## Documentation
+- [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) and [Markdown](docs/SOFTWARE_GUIDE.md): what each button does, values to use, system requirements.
+- [Detailed README](docs/DETAILED_README.md): the long reference, with the editor's limits and unavailable features.
+- [Releasing](docs/RELEASING.md): how to publish a release and the update manifest.
+- [Third-party licences](THIRD_PARTY_LICENSES.md) and [notices](NOTICES.md).
 
 ## Run from source
 Needs Node.js 20 or newer.

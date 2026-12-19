@@ -25,14 +25,12 @@ const Section: React.FC<{ title: string; hint?: string; children: React.ReactNod
 const UpdatesSection: React.FC = () => {
   const { settings, patchSettings, update, setUpdate, skipUpdate } = useStudio();
   const api = window.studio!;
-  const [url, setUrl] = useState(settings?.updateUrl || '');
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<UpdateCheck | null>(null);
   const [ver, setVer] = useState('');
   useEffect(() => { void api.app.info().then(i => setVer(i.version)); }, [api]);
   const check = async () => {
     setBusy(true); setRes(null);
-    if (url.trim() !== (settings?.updateUrl || '')) await patchSettings({ updateUrl: url.trim() });
     const r = await api.app.checkUpdate();
     setRes(r); setBusy(false);
     if (r.ok && r.newer) setUpdate(r); else if (r.ok) setUpdate(null);
@@ -42,12 +40,6 @@ const UpdatesSection: React.FC = () => {
     <Section title="Updates" hint="Looks for a newer version. Nothing is downloaded or installed automatically: you read what is new and open the download link yourself.">
       <div className="space-y-3 text-xs text-dim">
         <div>You have version <b className="text-ink" data-testid="update-current">{ver || '…'}</b>.</div>
-        <Field label="Update address (leave empty to use the standard one)">
-          <div className="flex gap-2">
-            <input className={cx(inputCls, 'flex-1')} data-testid="update-url" value={url} placeholder="https://monivisualpro.web.app/updates/imgsea/latest.json" onChange={e => setUrl(e.target.value)} spellCheck={false} />
-            <Button size="sm" data-testid="update-reset" disabled={!url && !settings?.updateUrl} onClick={() => { setUrl(''); void patchSettings({ updateUrl: '' }); }}>Reset</Button>
-          </div>
-        </Field>
         <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-onstart" checked={settings?.updateOnStart !== false} onChange={e => void patchSettings({ updateOnStart: e.target.checked })} />Check quietly when the app starts (at most every 12 hours; nothing happens when offline)</label>
         <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-pre" checked={Boolean(settings?.updatePrerelease)} onChange={e => void patchSettings({ updatePrerelease: e.target.checked })} />Also tell me about pre-release versions</label>
         <Button size="sm" variant="primary" data-testid="update-check" disabled={busy} onClick={() => void check()}>{busy ? 'Checking…' : 'Check for updates'}</Button>
