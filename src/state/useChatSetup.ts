@@ -3,7 +3,7 @@ import { studio } from '../services/studio';
 import type { ChatEngineStatus, ChatModelReady, ChatModelRecommended, ChatRuntime } from '../types/chat';
 import type { TransferProgress } from '../types/studio';
 
-/** Chat engine + chat models state, shared by the Prompt tab and Models ▸ Environment. */
+/** Chat engine + chat models state, shared by the Prompt tab and Settings ▸ Environment. */
 export function useChatSetup() {
   const [engine, setEngine] = useState<ChatEngineStatus | null>(null);
   const [ready, setReady] = useState<ChatModelReady[]>([]);

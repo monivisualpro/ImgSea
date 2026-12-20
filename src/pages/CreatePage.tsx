@@ -30,6 +30,9 @@ import { settingsFromPngAsync } from '../services/pngInfo';
 import { addPrompt, loadHistory, type PromptEntry } from '../services/promptHistory';
 import { idbKV, loadQueueFrom, saveQueueTo, makeThumb } from '../services/queueStore';
 import { jobPictures, afterRun, emptyQueue, enqueue, moveJob, removeJob, restoreQueue, resume, serializeQueue, QUEUE_KEY, type QueueState } from '../services/genQueue';
+/** A camera LoRA file renamed without the model family, such as "multiple_angles.safetensors". */
+const ANGLES_ANY = /multi(?:ple)?[-_ ]?angles?/i;
+import { CameraLoraGet } from '../components/CameraLoraGet';
 import { LoraPicker } from '../components/LoraPicker';
 import { promptScripts } from '../design/textRouting';
 import { DEFAULT_QUALITY, qualityParams, type Quality } from '../services/quality';
@@ -116,17 +119,17 @@ export const CreatePage: React.FC = () => {
   const [pose, setPose] = useState<Pose>(DEFAULT_POSE);
   const [flipLR, setFlipLR] = useState(false);
   const [camKind, setCamKind] = useState<'auto' | 'qwen' | 'flux2'>('auto');
-  const [wantAngles, setWantAngles] = useState({ match: PROFILES.qwen.match, strength: 0.9, token: 0 });
+  const [wantAngles, setWantAngles] = useState<{ match: RegExp; strength: number; token: number; fallback?: RegExp }>({ match: PROFILES.qwen.match, strength: 0.9, token: 0 });
   const [loraList, setLoraList] = useState<LoraEntry[]>([]);
   const [loraNames, setLoraNames] = useState<string[]>([]);
   const profId = camKind === 'auto' ? detectProfile(loraList.map(e => e.name), model?.name ?? '', 'qwen', loraNames) : camKind;
   const prof = PROFILES[profId];
-  const anglesLora = loraList.find(e => prof.match.test(e.name));
+  const anglesLora = loraList.find(e => prof.match.test(e.name)) ?? loraList.find(e => ANGLES_ANY.test(e.name));
   const anglesOn = Boolean(anglesLora?.on);
   const sheetLora = loraNames.find(isSheetLora) ?? null;
   useEffect(() => {   // another LoRA family: snap the camera to its heights and rewrite the phrase
     const p2 = { ...pose, el: snapEl(pose.el, prof) };
-    setWantAngles(w => ({ ...w, match: prof.match }));
+    setWantAngles(w => ({ ...w, match: prof.match, fallback: ANGLES_ANY }));
     if (p2.el !== pose.el) setPose(p2);
     setPrompt(prev => (/<sks>/.test(prev) ? withPose(prev, p2, flipLR, prof) : prev));
   }, [profId]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -216,7 +219,7 @@ export const CreatePage: React.FC = () => {
   const blocker = !studio ? 'Open the desktop app to generate.'
     : !installed.length ? 'Download a model first.'
     : !model ? 'Choose a model.'
-    : !engineReady ? 'Install the image engine in Models ▸ Environment.'
+    : !engineReady ? 'Install the image engine in Settings ▸ Environment.'
     : tab === 't2i' && (styleImgs.length > 0 || structImgs.length > 0) && !canEdit ? 'Style and structure pictures need an editing model (FLUX.2 [klein] or Qwen-Image Edit). Remove them or switch model.'
     : !prompt.trim() ? 'Write a prompt.'
     : needInput ? 'Add an input image.'
@@ -352,9 +355,10 @@ export const CreatePage: React.FC = () => {
                   </select></label>
                 <CameraPicker pose={pose} flip={flipLR} profile={prof} image={inputs[0]?.dataUrl} onPose={p => {
                   setPose(p); setPrompt(prev => withPose(prev, p, flipLR, prof));
-                  if (!anglesOn) setWantAngles(w => ({ match: prof.match, strength: 0.9, token: w.token + 1 }));
+                  if (!anglesOn) setWantAngles(w => ({ match: prof.match, fallback: ANGLES_ANY, strength: 0.9, token: w.token + 1 }));
                 }} />
                 <label className="flex items-center gap-2 text-[11px] text-dim"><input type="checkbox" checked={flipLR} data-testid="cam-flip" onChange={e => { setFlipLR(e.target.checked); setPrompt(prev => withPose(prev, pose, e.target.checked, prof)); }} />Swap left and right (if the result looks mirrored)</label>
+                <CameraLoraGet family={prof.id} haveFile={loraNames.some(n => prof.match.test(n) || ANGLES_ANY.test(n))} onReady={() => setWantAngles(w => ({ match: prof.match, fallback: ANGLES_ANY, strength: 0.9, token: w.token + 1 }))} />
                 <div className="text-[11px] leading-relaxed" data-testid="cam-status">
                   {anglesOn ? <span className="text-[#32D583]">Multiple Angles LoRA is on at {anglesLora!.strength.toFixed(2)}.</span>
                     : <span className="text-faint">Moving the camera switches the matching Multiple Angles LoRA on (0.90) when its file is in your loras folder (a file name with "qwen" and "multiple angles", or "flux" and "multi angles"). Source: {prof.source}. Use it with the {prof.model} model.</span>}
@@ -416,7 +420,7 @@ export const CreatePage: React.FC = () => {
           {tab === 'i2i' && inputSize && mode === 'img2img' && (
             <button className="text-[11px] text-accent hover:underline pt-1" onClick={() => { const s = matchAspect(inputSize.width, inputSize.height, base); setWidth(s.width); setHeight(s.height); setAspect(''); }}>Match my image's shape ({matchAspect(inputSize.width, inputSize.height, base).width}×{matchAspect(inputSize.width, inputSize.height, base).height})</button>
           )}
-          {megapixels > 1.7 && <div className="text-[11px] text-[#FFB547] pt-1">Large images need much more memory and time. Use "Low memory" in Models ▸ Environment if generation fails.</div>}
+          {megapixels > 1.7 && <div className="text-[11px] text-[#FFB547] pt-1">Large images need much more memory and time. Use "Low memory" in Settings ▸ Environment if generation fails.</div>}
         </Field>
 
         <Field label="Images at once">
@@ -496,7 +500,7 @@ export const CreatePage: React.FC = () => {
 
         {regionKind && (inputs[0] ? (
           <RegionFill image={inputs[0].dataUrl} kind={regionKind} model={model} prompt={prompt} negative={negative} strength={strength} loras={loras}
-            blocker={!studio ? 'Open the desktop app to generate.' : !model ? 'Choose a model.' : !model.tasks.includes('img2img') ? 'This model cannot redraw part of a picture. Choose an Image → Image model (for example FLUX.2 [klein] or Z-Image).' : !engineReady ? 'Install the image engine in Models ▸ Environment.' : ''} />
+            blocker={!studio ? 'Open the desktop app to generate.' : !model ? 'Choose a model.' : !model.tasks.includes('img2img') ? 'This model cannot redraw part of a picture. Choose an Image → Image model (for example FLUX.2 [klein] or Z-Image).' : !engineReady ? 'Install the image engine in Settings ▸ Environment.' : ''} />
         ) : <div className="text-sm text-dim py-10 text-center">Add a picture on the left to start.</div>)}
 
         {!regionKind && lastResults.length > 0 && baItem && (

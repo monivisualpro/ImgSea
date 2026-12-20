@@ -29,7 +29,7 @@ with sync_playwright() as p:
     # Settings
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':1000}); e3=[]
     pg.on('pageerror',lambda e:e3.append(str(e))); pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(1800)
-    pg.get_by_role('tab',name='Models',exact=True).first.click(); pg.wait_for_timeout(800); pg.get_by_role('tab',name='Environment').first.click(); pg.wait_for_timeout(600)
+    pg.get_by_role('tab',name='Settings',exact=True).first.click(); pg.wait_for_timeout(800); pg.get_by_role('tab',name='Environment').first.click(); pg.wait_for_timeout(600)
     ok('Updates shows the version and start-up check on by default, with no address box', pg.get_by_test_id('update-current').inner_text()=='1.1.0' and pg.get_by_test_id('update-url').count()==0 and pg.get_by_test_id('update-reset').count()==0 and pg.get_by_test_id('update-onstart').is_checked() and not pg.get_by_test_id('update-pre').is_checked())
     pg.evaluate("window.__update={ok:false,code:'offline',error:'Could not reach the update server. Check your internet connection.'}")
     pg.get_by_test_id('update-check').click(); pg.wait_for_timeout(400)

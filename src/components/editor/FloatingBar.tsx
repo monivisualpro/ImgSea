@@ -63,7 +63,7 @@ export const FloatingBar: React.FC<{ ctl: EditorController; box: React.RefObject
         ) : (
           <button onClick={generate} disabled={!ai.s.prompt.trim()} title={ai.problem || 'Generate into the selection (Enter)'} className={cx(BTN, 'bg-brand text-white hover:bg-brand-2')}>Generate</button>
         )}
-        <button onClick={() => void ai.remove()} disabled={ai.busy || Boolean(ai.problem)} title={ai.problem || 'Remove the selected content and fill in the background'} className={cx(BTN, 'bg-raised text-ink hover:bg-raised-2 flex items-center gap-1.5')}><Eraser size={13} />Remove</button>
+        <button onClick={() => void ai.remove()} disabled={ai.busy} title='Remove the selected content and fill it in from the pixels around it (content-aware, no model needed)' className={cx(BTN, 'bg-raised text-ink hover:bg-raised-2 flex items-center gap-1.5')}><Eraser size={13} />Remove</button>
       </>) : (
         <div className="flex items-center gap-1 flex-wrap">
           {actions.slice(0, 5).map(a => (

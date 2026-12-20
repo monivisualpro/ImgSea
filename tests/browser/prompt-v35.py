@@ -108,7 +108,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b,pg,errs=boot(p,"window.__layout={pending:6,savedBytes:1.5e9,movedBytes:2e9,models:3,canUndo:false};")
     pg.on('dialog',lambda d:d.accept())
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(1200)
     ok('Models page offers to organise into shared folders and says what it saves', pg.get_by_test_id('layout-banner').is_visible() and '1.5 GB' in pg.get_by_test_id('layout-banner').inner_text() and 'vae' in pg.get_by_test_id('layout-banner').inner_text())
     ok('no Undo before anything was moved', pg.get_by_test_id('layout-undo').count()==0)
     pg.get_by_test_id('layout-apply').click(); pg.wait_for_timeout(1200)

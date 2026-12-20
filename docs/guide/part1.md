@@ -6,7 +6,7 @@ author: "Developed by Moni Visual Pro"
 
 # 1. Read this first
 
-**Local AI Image Studio** is a desktop program that makes pictures, posters and thumbnails with AI **on your own computer**. Your prompts and pictures are not sent to any server. After the one-time downloads (the image engine and the models you choose) it works without internet.
+**ImgSea | Local AI Image Studio** is a desktop program that makes pictures, posters and thumbnails with AI **on your own computer**. Your prompts and pictures are not sent to any server. After the one-time downloads (the image engine and the models you choose) it works without internet.
 
 It has five main areas, the tabs along the top:
 
@@ -16,9 +16,9 @@ It has five main areas, the tabs along the top:
 | **Create** | A second row of tabs: **Text to Image** (make pictures from a description), **Image to Image** (change a picture you already have), **Thumbnail Designer** (YouTube thumbnail, poster, social post or print page: an AI background plus sharp, editable text on top) and **Batch Prompt** (many pictures from a list). |
 | **Edit** | A layered picture editor with a classic layout: layers, masks, brushes, selections, filters, type, vector paths and AI tools. |
 | **Gallery** | Everything you have made, with search, favourites, preview and re-use. |
-| **Models** | Download, switch and delete the AI models, plus **Environment** (engine, memory mode, storage). Also the small helper models used by the editor. |
+| **Settings** | A second row of tabs: **Models** (download, switch and delete the AI models, plus the small helper models used by the editor), **Environment** (engine, memory mode, storage, updates) and **About** (who made the app, the version and links). |
 
-The old **Settings** page is now **Models → Environment** (install the engine, memory mode, storage).
+On the right of the top bar are two small icon buttons: **Free VRAM** (unloads the image model and the chat model, only when nothing is being drawn) and **Unload all models** (also stops a drawing or upscale in progress). Models load again by themselves when you next need them.
 
 > **How sure is this guide?** Values such as steps, guidance and sizes come from the model data inside the app. System requirements are the minimums and recommendations stored in that same data. They were **not benchmarked on every PC**; where a figure is an estimate the guide says so.
 
@@ -78,12 +78,12 @@ From the project folder: `npm install --legacy-peer-deps`, then `npm run build`,
 
 # 4. First ten minutes
 
-1. **Models → Environment → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
-2. **Models → pick a model → Download.** A good first choice is **FLUX.2 [klein] 4B** (fast, sharp, also edits pictures). The download is resumable: if the program closes, it continues where it stopped. A model counts as installed only when every file is complete.
+1. **Settings → Environment → Image engine → Install engine.** A small one-time download. The right build for your PC is picked for you and checked with a SHA-256 fingerprint.
+2. **Settings → Models → pick a model → Download.** A good first choice is **FLUX.2 [klein] 4B** (fast, sharp, also edits pictures). The download is resumable: if the program closes, it continues where it stopped. A model counts as installed only when every file is complete.
 3. **Create → Text to Image.** Write what you want, press **Generate** (or Ctrl+Enter).
 4. Click the picture to open the viewer: arrows move through pictures, **Esc** closes.
 
-If you run out of memory: **Models → Environment → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
+If you run out of memory: **Settings → Environment → Performance & memory → Low memory (slower)**, or download a smaller version (Q4) of the model.
 
 # 5. Which values should I use?
 
@@ -251,7 +251,7 @@ The Prompt tab is a chat window. You describe an idea; a language model running 
 
 ## First-time setup
 
-1. **Chat engine.** Press **Install chat engine** (Prompt tab, or Models ▸ Environment ▸ *Chat engine*). It downloads the official llama.cpp build that fits your PC (NVIDIA CUDA, Vulkan for other graphics cards, Apple Metal, or CPU only) and checks that it starts. If the automatic choice does not work, pick another build in the list, or press **Locate llama-server** to use your own.
+1. **Chat engine.** Press **Install chat engine** (Prompt tab, or Settings ▸ Environment ▸ *Chat engine*). It downloads the official llama.cpp build that fits your PC (NVIDIA CUDA, Vulkan for other graphics cards, Apple Metal, or CPU only) and checks that it starts. If the automatic choice does not work, pick another build in the list, or press **Locate llama-server** to use your own.
 2. **Chat model.** Models ▸ **Chat models** shows every chat model as a card (ready ones first, then recommended downloads) with size, licence, hardware note and picture support. Any of these work:
    - A language model you **already downloaded** for an image model (FLUX.2 klein, Z-Image, Qwen-Image Edit) is offered automatically, so nothing is downloaded twice.
    - **Recommended downloads** (Qwen3 4B and 8B for text; Qwen3-VL 4B and 8B if you want the chat to look at pictures). All are Apache-2.0.
@@ -391,7 +391,12 @@ Appendix B lists every tool with its key. Press the letter to pick a tool; **Shi
 | **Blend It In…** | Match colour, blend edges and add a shadow so a cut-out sits in its new background. | None. |
 | **Selection → AI Area / Clear AI Area** | Turns the current selection into the *AI area* that the AI commands redraw; *Clear AI Area* removes it. | A selection. |
 
-Inpainting quality depends on the model. The editor sends the picture, a mask and your prompt to the engine; only a crop around the painted area is processed.
+**How Remove and Generative Fill work (v42).**
+
+- **Remove it** is a *content-aware fill*: it rebuilds the selected or painted area from the pixels around it (PatchMatch), like Photoshop. It needs **no AI model** and is fast. The old object cannot come back, because no model is involved. Tick **Polish the removal with AI** if you also want a light model pass (needs the image engine).
+- **Change it / Generative Fill** first clears the area the same way, so the model does not copy the old object, then paints your prompt into it at a high strength (at least 0.8). The app adds "seamlessly blended, same lighting, perspective and colour" to your words, and afterwards matches the colour and brightness of the new pixels to the pixels just outside the area, so there is no visible edge. Only the painted area changes.
+- Tips: paint a little beyond the object (use **Grow mask** 8 to 16 px) so its edge and shadow are included. Describe only what should be there ("a glass of water on the table"), not what to remove. For small areas the result depends on the model; run it again for another seed.
+- Limits: content-aware fill repeats textures. It cannot invent a new object, and a large hole in a complex scene may look repetitive. Use Change it with a prompt for that. These improvements are tested with a mocked engine only; real results depend on your model and are not yet verified on a GPU.
 
 ## 11.6 Editor helper models
 
@@ -420,7 +425,7 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 # 12. Where your files are
 
 - Pictures: the **Gallery** (inside the app's data folder), and batches also in `Pictures/Local AI Image Studio/Batches/`.
-- Models and engine: the folder shown in **Models → Environment → Storage**.
+- Models and engine: the folder shown in **Settings → Environment → Storage**.
 - Editor projects: wherever you save the `.lasproj`.
 - Generation settings are embedded in every PNG.
 
@@ -428,9 +433,9 @@ Shortcuts follow the common convention where the tool or command exists. Rebind 
 
 | Problem | What to do |
 |---|---|
-| "Not enough memory" | Models → Environment → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
-| Engine will not start | Models → Environment → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
-| Downloads slow or stuck | Models → Environment → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
+| "Not enough memory" | Settings → Environment → Memory mode → *Low memory*, or download the Q4 version, or lower the size to 768. |
+| Engine will not start | Settings → Environment → reinstall with the *GPU (Vulkan)* or *CPU only* build; update the graphics driver. |
+| Downloads slow or stuck | Settings → Environment → *Test connection* explains what is blocked (DNS, firewall, proxy, certificates). Try `HF_ENDPOINT`. |
 | Hindi/Urdu letters wrong in a picture | Use the Thumbnail Designer with **Sharp text**. |
 | Pen has no pressure | Chapter 10: enable Windows Ink and check the test pad. |
 | Pictures too slow | Use a distilled model (klein 4B, Z-Image Turbo), 768 size, 1 image at a time. |
@@ -456,7 +461,7 @@ Where should the folder live? Not inside `C:\Program Files`: that folder is for 
 
 ## Add your own models (v36)
 
-**Models > + Add my own model** now has a box for every part: checkpoint, or diffusion model plus VAE, text encoder, vision encoder, CLIP-L, CLIP-G, T5-XXL and a tokenizer file. Choose how the files are added:
+**Settings > Models > + Add my own model** now has a box for every part: checkpoint, or diffusion model plus VAE, text encoder, vision encoder, CLIP-L, CLIP-G, T5-XXL and a tokenizer file. Choose how the files are added:
 
 - **Copy into the shared folders** (default): the app copies each file into `diffusion_models`, `vae`, `text_encoders` and so on. Your originals stay.
 - **Move**: same, but each original is removed only after its copy is checked. Saves disk space.
@@ -477,7 +482,7 @@ LoRAs are small add-on files that change a picture's style. They work on the **C
 Each chat model has a *Context size* (Prompt settings). Pictures and long histories use a lot of it. The app now trims the oldest messages and pictures to fit and tells you when it did. If you often hit the limit, raise **Context size** (for example to 16384); it needs more memory.
 
 ## Adding your own editing model, e.g. Qwen-Image Edit (v37)
-In **Models > Add my own model**, tick **This model edits pictures by instruction** and set how many pictures it accepts. Image to Image then offers *Edit by instruction* for it. For Qwen-Image Edit also add its vision encoder (the mmproj file) under *Separate parts*. Models you already added: tick **Edits by instruction** on the model's card. Names containing "Qwen" automatically get the flow-shift setting the Qwen engine needs.
+In **Settings > Models > Add my own model**, tick **This model edits pictures by instruction** and set how many pictures it accepts. Image to Image then offers *Edit by instruction* for it. For Qwen-Image Edit also add its vision encoder (the mmproj file) under *Separate parts*. Models you already added: tick **Edits by instruction** on the model's card. Names containing "Qwen" automatically get the flow-shift setting the Qwen engine needs.
 
 ## One workspace folder (v37)
 **Environment > Workspace folder** lets you pick one folder (for example `E:\Local AI Image Studio`) that holds `models`, `Output`, `data\chats` and `runtime` (the engines). You first see what would be copied and how big it is. **Copy my files, then switch** copies and never deletes the originals, so you can go back with **Use default folders**. Folders you set one by one under Storage still win. Engine folders switch immediately; an engine installed in the old place keeps working until you copy it.
@@ -489,7 +494,7 @@ When you install a new engine build the previous one is kept. **Installed versio
 **Environment > Health check** reads your graphics card, driver, memory, engines and free disk space and says what to fix. It changes nothing by itself. The minimum NVIDIA driver figures (527.41 on Windows, 525.60 on Linux for CUDA 12) are from NVIDIA's CUDA 12.0 release notes as I know them and have not been re-checked online.
 
 ## Add a model from a link (v39)
-**Models > Add my own model > From a link.** Paste a Hugging Face page (`https://huggingface.co/owner/model`, or just `owner/model`), a GitHub repository or release page, or a direct link to a `.gguf` / `.safetensors` file, then press **Look up**.
+**Settings > Models > Add my own model > From a link.** Paste a Hugging Face page (`https://huggingface.co/owner/model`, or just `owner/model`), a GitHub repository or release page, or a direct link to a `.gguf` / `.safetensors` file, then press **Look up**.
 1. The app lists the model files behind the link, with sizes, and guesses what each one is for (main model, VAE, text encoder, vision encoder, tokenizer). Change any guess in the list, and untick what you do not need. Each job can have only one file, and one file must be the main model.
 2. **Add to my models** puts the model in your Models page. Nothing is downloaded yet.
 3. Press **Download** on its card. Files are fetched with several connections at once, with a progress bar, speed, time left and resume, and go into the shared folders.
@@ -505,7 +510,7 @@ In **Create > Image to Image > Edit by instruction** a **3D camera angle** box a
 - **Drag** the scene: left/right turns the camera around your subject (direction), up/down raises or lowers it (height). The mouse **wheel** moves it closer or further away. You can also click one of the glowing dots (the eight directions F, FR, R, BR, B, BL, L, FL, or the four height stops).
 - Prefer the keyboard? Click the scene, then use the **arrow keys** (direction and height) and **+ / −** (distance). Or use the three drop-down lists under the scene.
 - The camera always lands on one of the **96 poses** the *Multiple Angles* LoRA was trained on (8 directions x 4 heights x 3 distances). The app writes the matching phrase, for example `<sks> front-right quarter view elevated shot close-up`, at the start of your instruction. Your own words after it are kept.
-- Moving the camera switches the **Multiple Angles LoRA** on at strength 0.90 if its file is in your loras folder. Get `qwen-image-edit-2511-multiple-angles-lora.safetensors` from `fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA` (Apache-2.0) and use it with the **Qwen-Image-Edit-2511** model.
+- Moving the camera switches the **Multiple Angles LoRA** on at strength 0.90 if its file is in your loras folder. If the file is missing, a **Download** card appears in the camera box: one click fetches it from Hugging Face into your loras folder (`qwen-image-edit-2511-multiple-angles-lora.safetensors` from `fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA`, Apache-2.0, about 295 MB; for FLUX, `flux-multi-angles-v2-72poses-comfy.safetensors`, about 333 MB) and switches it on. A file you renamed is still found if its name contains "multiple angles" or "multi-angles". Use the Qwen file with the **Qwen-Image-Edit-2511** model.
 - **FLUX camera LoRA:** the box also supports the *FLUX.2 Multi-Angles v2* LoRA (`lovis93/Flux-2-Multi-Angles-LoRA-v2`, files `flux-multi-angles-v2-72poses-comfy.safetensors` / `...-fal.safetensors`). Use the **Camera LoRA** list: Automatic looks at the LoRA you picked, then at which camera LoRA is in your loras folder, then at the model name. FLUX has nine heights (eye-level 0 degrees up to overhead 75 degrees) instead of four. Strength 0.8 to 1.0 is recommended on its page. Its page says FLUX.2-dev as the base model (the metadata says FLUX.1-dev, so check the model page if the result looks wrong), lists 72 poses but names 8 directions x 9 heights x 3 distances (216), so some combinations may be weaker than others.
 - **Swap left and right** is there because the model card does not say which side "right" means. If a result looks mirrored, tick it.
 - The scene is a controller, not a preview: it does not render your picture from the new angle. The model does that when you press Generate.

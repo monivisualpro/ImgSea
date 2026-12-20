@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(900)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(900)
     pg.get_by_role('button',name='+ Add my own model').click(); pg.wait_for_timeout(300)
     ok('the dialog offers "From a link" next to "Files on this computer"', pg.get_by_test_id('src-link').count()==1 and pg.get_by_test_id('src-files').count()==1)
     pg.get_by_test_id('src-link').click(); pg.wait_for_timeout(200)

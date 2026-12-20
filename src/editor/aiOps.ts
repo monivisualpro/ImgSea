@@ -5,50 +5,25 @@ import { imageUrl } from '../services/studio';
 import { loadImage } from '../utils/images';
 import type { EditorController } from './controller';
 import { makeCanvas } from './doc';
-import { cropMask, inpaintMasks, planInpaint, REMOVE_PROMPT } from './inpaint';
-import type { Mask } from './pixels';
+import { planInpaint } from './inpaint';
+import { fillRegion } from './regionFill';
 
-const maskPng = (m: Mask, tw: number, th: number): string => {
-  const src = makeCanvas(m.w, m.h), sx = src.getContext('2d')!, id = sx.createImageData(m.w, m.h);
-  for (let i = 0; i < m.data.length; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = m.data[i] > 127 ? 255 : 0; id.data[i * 4 + 3] = 255; }
-  sx.putImageData(id, 0, 0);
-  const c = makeCanvas(tw, th), x = c.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, tw, th);
-  return c.toDataURL('image/png');
-};
-const softMaskCanvas = (m: Mask): HTMLCanvasElement => {
-  const c = makeCanvas(m.w, m.h), x = c.getContext('2d')!, id = x.createImageData(m.w, m.h);
-  for (let i = 0; i < m.data.length; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = m.data[i]; }
-  x.putImageData(id, 0, 0); return c;
-};
+export interface InpaintOptions { modelId: string; prompt: string; remove: boolean; strength: number; grow: number; feather: number; steps?: number; /** Remove only: polish the content-aware fill with the model. */ refine?: boolean }
 
-export interface InpaintOptions { modelId: string; prompt: string; remove: boolean; strength: number; grow: number; feather: number; steps?: number }
-
-export async function runInpaint(ctl: EditorController, api: StudioApi, model: CatalogModel, o: InpaintOptions): Promise<{ ok: boolean; error?: string; layerId?: string }> {
+/**
+ * Remove / Change on the painted area. Remove uses a content-aware fill (no model needed); Change clears the area first and lets
+ * the model paint the prompt, then colour-matches the new pixels to their surroundings. See fillRegion.
+ */
+export async function runInpaint(ctl: EditorController, api: StudioApi | null, model: CatalogModel | null, o: InpaintOptions): Promise<{ ok: boolean; error?: string; layerId?: string }> {
   const mask = ctl.inpaintMask; if (!mask) return { ok: false, error: 'Paint over the area you want to change first.' };
-  const plan = planInpaint(mask); if (!plan) return { ok: false, error: 'Paint over the area you want to change first.' };
-  const { send, paste } = inpaintMasks(mask, o.grow, o.feather);
-  // 1. what the model sees: the finished picture around the painted area, scaled to a model-friendly size
-  const comp = ctl.recompose(), crop = makeCanvas(plan.tw, plan.th), cx = crop.getContext('2d')!;
-  cx.imageSmoothingQuality = 'high'; cx.drawImage(comp, plan.x, plan.y, plan.w, plan.h, 0, 0, plan.tw, plan.th);
-  const prompt = (o.remove ? REMOVE_PROMPT : o.prompt).trim();
-  if (!prompt) return { ok: false, error: 'Describe what should appear in the painted area.' };
-  const params: GenParams = {
-    mode: 'img2img', prompt, negative: o.remove ? 'object, person, text, watermark, artifacts' : '', width: plan.tw, height: plan.th,
-    steps: o.steps ?? model.defaults.steps, cfg: model.defaults.cfg, sampler: model.defaults.sampler, seed: -1, count: 1,
-    strength: o.remove ? Math.max(o.strength, 0.95) : o.strength,
-    initImage: crop.toDataURL('image/png'), maskImage: maskPng(cropMask(send, plan), plan.tw, plan.th),
-  };
-  const r = await api.generate.start({ modelId: model.id, params });
-  if (!r.ok || !r.items?.length) return { ok: false, error: r.cancelled ? 'Cancelled.' : r.error || 'The engine did not return a picture.' };
-  // 2. paste back: new pixels only inside the (feathered) mask, everything else stays untouched underneath
-  const img = await loadImage(imageUrl(r.items[0].id));
-  const out = makeCanvas(plan.w, plan.h), ox = out.getContext('2d')!;
-  ox.imageSmoothingQuality = 'high'; ox.drawImage(img, 0, 0, plan.w, plan.h);
-  ox.globalCompositeOperation = 'destination-in'; ox.drawImage(softMaskCanvas(cropMask(paste, plan)), 0, 0);
+  if (!planInpaint(mask)) return { ok: false, error: 'Paint over the area you want to change first.' };
+  if (!o.remove && !o.prompt.trim()) return { ok: false, error: 'Describe what should appear in the painted area.' };
+  const r = await fillRegion(api, model, { image: ctl.recompose(), mask, prompt: o.prompt, strength: o.strength, grow: o.grow, feather: o.feather, remove: o.remove, refine: o.refine });
+  if (!r.ok) return { ok: false, error: r.error };
+  const { canvas: out, x, y } = r.patch;
   const L = ctl.doc.addImage(out, o.remove ? 'AI remove' : 'AI edit', 'image', false);
-  L.cx = plan.x + plan.w / 2; L.cy = plan.y + plan.h / 2;
-  // keep the new layer on top so it is visible
-  ctl.doc.reorder(L.id, ctl.doc.layers.length); ctl.doc.activeId = L.id;
+  L.cx = x + out.width / 2; L.cy = y + out.height / 2;
+  ctl.doc.reorder(L.id, ctl.doc.layers.length); ctl.doc.activeId = L.id;   // keep the new layer on top so it is visible
   ctl.doc.commit('AI inpaint'); ctl.markDirty(); ctl.emit();
   return { ok: true, layerId: L.id };
 }

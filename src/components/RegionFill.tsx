@@ -123,7 +123,7 @@ export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negati
       bx.drawImage(base, pl.offX, pl.offY);
       image = big; m = expandMask(pl, 40); str = 0.98;
     } else if (!hasMask) { toast('Paint over the part you want to change first.', 'info'); return; }
-    if (remove) { p = REMOVE_PROMPT; str = 1; neg = 'text, watermark, object, person'; }
+    if (remove) { p = REMOVE_PROMPT; str = 1; neg = 'text, watermark, object, person'; }   // fillRegion removes with a content-aware fill, no model pass
     if (!p.trim()) { toast(kind === 'expand' ? 'Describe what the new area should contain.' : 'Describe what should appear in the painted area.', 'error'); return; }
     setWorking(remove ? 'Removing…' : kind === 'expand' ? 'Expanding…' : 'Redrawing the area…'); setResult(null);
     try {
@@ -131,7 +131,7 @@ export const RegionFill: React.FC<Props> = ({ image, kind, model, prompt, negati
       const useEdit = kind === 'expand' && !remove && (model.tasks || []).includes('edit');   // an editing model sees picture and border together
       const r = await fillRegion(api, model, useEdit
         ? { image, mask: m, prompt: EXPAND_EDIT_PROMPT(p), strength: str, loras, how: 'edit', grow: 0, feather: 12 }
-        : { image, mask: m, prompt: p, negative: neg, strength: str, loras, ...(kind === 'expand' ? { grow: 0, feather: 12 } : {}) });
+        : { image, mask: m, prompt: p, negative: neg, strength: str, loras, ...(kind === 'expand' ? { grow: 0, feather: 12, prefill: false } : {}), ...(remove ? { remove: true, refine: false } : {}) });
       if (!r.ok) { if (r.error !== 'Cancelled.') toast(r.error, 'error'); return; }
       const out = makeCanvas(image.width, image.height), ox = out.getContext('2d')!;
       ox.drawImage(image, 0, 0); ox.drawImage(r.patch.canvas, r.patch.x, r.patch.y);

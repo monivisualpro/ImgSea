@@ -267,7 +267,7 @@ export const DesignPage: React.FC = () => {
   const blocker = !studio ? 'Open the desktop app to generate (you can still edit text on any image).'
     : !installed.length ? 'Download a model first.'
     : !model ? 'Choose a model.'
-    : !engineReady ? 'Install the image engine in Models ▸ Environment.'
+    : !engineReady ? 'Install the image engine in Settings ▸ Environment.'
     : !brief.trim() ? 'Describe the picture you want.'
     : '';
 
@@ -299,12 +299,29 @@ export const DesignPage: React.FC = () => {
   /* ----- save / export ----- */
   const [ocr, setOcr] = useState<{ busy: boolean; report?: OcrReport; confidence?: number; error?: string; note?: string; how?: PrepName | 'original' }>({ busy: false });
   useEffect(() => { setOcr({ busy: false }); }, [bg.image, textMode]);   // a result belongs to one picture
+  /** The picture to read: the one on the canvas, or (if none is loaded yet) the newest generated picture. */
+  const pictureForOcr = async (): Promise<HTMLImageElement | null> => {
+    if (bg.image) return bg.image;
+    const last = candidates[0] ?? lastResults[0];
+    if (!last) return null;
+    const image = await loadImage(await urlToDataUrl(imageUrl(last.id)));
+    setBg({ image, id: last.id, meta: last });
+    return image;
+  };
   const checkSpelling = async () => {
-    if (!studio || !bg.image) return;
+    if (!studio) return;
+    setOcr({ busy: true });
+    let pic: HTMLImageElement | null = null;
+    try { pic = await pictureForOcr(); } catch { setOcr({ busy: false, error: 'The picture could not be opened. Generate it again or drop a picture on the canvas.' }); return; }
+    if (!pic) { setOcr({ busy: false, error: 'There is no picture to read yet. Press Generate (or drop a picture on the canvas), then check again.' }); return; }
+    try { await checkPicture(pic); } catch (e) { setOcr({ busy: false, error: `The text check could not finish (${e instanceof Error ? e.message : 'unknown error'}).` }); }
+  };
+  const checkPicture = async (image: HTMLImageElement) => {
+    if (!studio) return;
     const texts = promptLayers.map(l => l.text).filter(t => t.trim());
     if (!texts.length) { setOcr({ busy: false, error: 'There is no text on the design to check.' }); return; }
     setOcr({ busy: true });
-    const c = document.createElement('canvas'); c.width = bg.image.naturalWidth; c.height = bg.image.naturalHeight; const cx2 = c.getContext('2d'); cx2?.drawImage(bg.image, 0, 0);
+    const c = document.createElement('canvas'); c.width = image.naturalWidth; c.height = image.naturalHeight; const cx2 = c.getContext('2d'); cx2?.drawImage(image, 0, 0);
     const lang = ocrLangFor(texts);
     const r = await studio.ocr.run({ dataUrl: c.toDataURL('image/png'), lang });
     if (!r.ok) { setOcr({ busy: false, error: r.error || 'The text check failed.' }); return; }
@@ -480,10 +497,10 @@ export const DesignPage: React.FC = () => {
                 )}
                 {textMode === 'ai' && (
                   <div className="space-y-1.5" data-testid="ocr-panel">
-                    <button data-testid="ocr-run" disabled={!bg.image || ocr.busy} onClick={() => void checkSpelling()} className="w-full py-1.5 rounded-[8px] text-[11px] font-semibold border border-line bg-raised text-accent disabled:opacity-40">
+                    <button data-testid="ocr-run" disabled={ocr.busy} onClick={() => void checkSpelling()} className="w-full py-1.5 rounded-[8px] text-[11px] font-semibold border border-line bg-raised text-accent disabled:opacity-40">
                       {ocr.busy ? (ocr.note || 'Reading the picture…') : 'Check spelling in the picture (OCR)'}
                     </button>
-                    {!bg.image && <div className="text-[11px] text-faint">Make the picture first, then check the words the AI drew.</div>}
+                    {!bg.image && <div className="text-[11px] text-faint">{candidates.length || lastResults.length ? 'The newest generated picture will be read.' : 'Make the picture first, then check the words the AI drew.'}</div>}
                     {ocr.error && <div className="text-[11px] text-bad" data-testid="ocr-error">{ocr.error}</div>}
                     {ocr.report && (
                       <div className="rounded-[10px] border border-line/70 bg-inset p-2 space-y-1.5" data-testid="ocr-result">
@@ -523,7 +540,7 @@ export const DesignPage: React.FC = () => {
                     <button key={b} onClick={() => setQuality(b)} className={cx('py-1.5 rounded-[8px] text-[11px] font-semibold border', quality === b ? 'bg-accent/10 border-accent/40 text-accent' : 'bg-raised border-line text-dim')}>{label}</button>
                   ))}
                 </div>
-                {megapixels > 1.7 && <div className="text-[11px] text-[#FFB547]">Large images need much more memory and time. Use "Low memory" in Models ▸ Environment if generation fails.</div>}
+                {megapixels > 1.7 && <div className="text-[11px] text-[#FFB547]">Large images need much more memory and time. Use "Low memory" in Settings ▸ Environment if generation fails.</div>}
               </Field>
 
               <Field label="Variations">

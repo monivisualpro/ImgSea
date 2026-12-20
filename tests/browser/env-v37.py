@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
-    pg.get_by_role('tab',name='Models',exact=True).first.click(); pg.wait_for_timeout(1200); pg.get_by_role('tab',name='Environment').first.click()
+    pg.get_by_role('tab',name='Settings',exact=True).first.click(); pg.wait_for_timeout(1200); pg.get_by_role('tab',name='Environment').first.click()
     pg.wait_for_timeout(900)
     ok('the Environment page opens with a Health check section', pg.get_by_test_id('health-card').count()==1)
     pg.get_by_test_id('health-run').click(); pg.wait_for_timeout(400)

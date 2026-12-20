@@ -115,7 +115,7 @@ with sync_playwright() as p:
     ok('only skill-like files were sent (run.exe is not read)', pg.evaluate('window.__chat.importCalls[0]')==['character-sheet-pack.skill'])
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # Models page: chat models as cards
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(1200)
     ok('Models page has a Chat models section with ready cards and a recommended download', pg.get_by_test_id('chat-models-section').is_visible() and pg.get_by_test_id('chat-model-card').count()==3)
     ok('chat model cards show vision, licence info, and Download / Locate', pg.get_by_text('Sees pictures').count()>=1 and pg.get_by_test_id('chat-model-info').count()>=3 and pg.get_by_test_id('locate-chat-model').is_visible())
     # setup state

@@ -83,7 +83,7 @@ export const AiToolsDock: React.FC<{ ctl: EditorController; registry: CommandReg
     const text = chat.trim(); if (!text) return;
     const intent = routePrompt(text, { hasSelection: Boolean(ctl.doc.sel), hasPaintedMask: Boolean(ctl.inpaintMask), hasActiveLayer: Boolean(ctl.doc.active), hasInstalledEditModel: installed.length > 0 });
     setChatNote(`${describeIntent(intent)}${intent.note ? ' · ' + intent.note : ''}${intent.variations > 1 && ['fill', 'edit', 'generate'].includes(intent.op) ? ' (one result is made at a time)' : ''}`);
-    const needsModel = ['fill', 'remove', 'edit', 'expand', 'generate'].includes(intent.op);
+    const needsModel = ['fill', 'edit', 'expand', 'generate'].includes(intent.op);
     if (needsModel && problem) { setChatNote(problem); return; }
     switch (intent.op) {
       case 'fill': await ai.fill(intent.prompt, intent.strength); break;
@@ -182,9 +182,11 @@ export const AiToolsDock: React.FC<{ ctl: EditorController; registry: CommandReg
         {modelPicker}
         <Sl label="Grow mask" value={s.grow} min={0} max={40} onChange={x => set({ grow: x })} fmt={x => `${x}px`} />
         <Sl label="Feather" value={s.feather} min={0} max={40} onChange={x => set({ feather: x })} fmt={x => `${x}px`} />
+        <label className="flex items-center gap-2 text-[11px] text-dim cursor-pointer"><input type="checkbox" className="accent-accent" checked={s.refine} onChange={e => set({ refine: e.target.checked })} data-testid="inpaint-refine" />Polish the removal with AI (slower; needs the image engine)</label>
+        <Hint>Remove it fills the area from the pixels around it (content-aware). No model is needed. Change it clears the area first, then paints your Fill prompt and matches its colours to the picture.</Hint>
         {problemLine}
         <div className="flex gap-1.5 flex-wrap">
-          <Button size="sm" variant="primary" disabled={Boolean(problem) || busy || !(ctl.inpaintMask || ctl.doc.sel)} onClick={() => void ai.remove()}><Eraser size={13} className="mr-1 inline" />Remove it</Button>
+          <Button size="sm" variant="primary" disabled={busy || !(ctl.inpaintMask || ctl.doc.sel)} onClick={() => void ai.remove()} data-testid="inpaint-remove"><Eraser size={13} className="mr-1 inline" />Remove it</Button>
           <Button size="sm" disabled={Boolean(problem) || busy || !ctl.inpaintMask || !s.prompt.trim()} onClick={() => void ai.change()}>Change it (uses the Fill prompt)</Button>
         </div>
         {progress}{afterAi}

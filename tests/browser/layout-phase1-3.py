@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
     tabs=lambda sel: pg.locator(sel).all_inner_texts()
     top=[t.strip() for t in pg.locator('[data-testid=app-header] [role=tab]').all_inner_texts()]
-    ok('header is Prompt | Create | Edit | Gallery | Models, in that order', top==['Prompt','Create','Edit','Gallery','Models'], top)
+    ok('header is Prompt | Create | Edit | Gallery | Settings, in that order', top==['Prompt','Create','Edit','Gallery','Settings'], top)
     ok('old names are not in the header', pg.locator('[data-testid=app-header]').get_by_text('Thumbnail Creator').count()==0 and pg.locator('[data-testid=app-header]').get_by_text('AI Editor').count()==0)
     sub=[t.strip() for t in pg.locator('[role=tablist][aria-label="Create modes"] [role=tab]').all_inner_texts()]
     ok('Create row is Text to Image | Image to Image | Thumbnail Designer | Batch Prompt', sub==['Text to Image','Image to Image','Thumbnail Designer','Batch Prompt'], sub)
@@ -26,9 +26,9 @@ with sync_playwright() as p:
     ok('tabs stay alive: Edit page is still mounted after switching away', pg.locator('[data-page=editor]').count()==1)
     pg.get_by_role('tab',name='Prompt',exact=True).click(); pg.wait_for_timeout(500)
     ok('Prompt tab opens the chat page (message box and New chat button)', pg.get_by_test_id('prompt-page').is_visible() and pg.get_by_test_id('new-chat').is_visible() and pg.get_by_label('Message',exact=True).count()==1)
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(500)
-    sub2=[t.strip() for t in pg.locator('[role=tablist][aria-label="Models and environment"] [role=tab]').all_inner_texts()]
-    ok('Models keeps its Models | Environment row', sub2==['Models','Environment'], sub2)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(500)
+    sub2=[t.strip() for t in pg.locator('[role=tablist][aria-label="Settings sections"] [role=tab]').all_inner_texts()]
+    ok('Settings has its Models | Environment | About row', sub2==['Models','Environment','About'], sub2)
     ok('no page errors', not errs, errs[:2])
     b.close()
 report()

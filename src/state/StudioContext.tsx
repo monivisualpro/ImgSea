@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { studio } from '../services/studio';
 import type { AppSettings, CatalogModel, EngineStatus, GalleryItem, GenEvent, GenParams, HardwareInfo, Mode, TransferProgress, UpdateCheck } from '../types/studio';
 
-export type Page = 'prompt' | 'create' | 'design' | 'editor' | 'batch' | 'gallery' | 'models' | 'settings';
+export type Page = 'prompt' | 'create' | 'design' | 'editor' | 'batch' | 'gallery' | 'models' | 'settings' | 'about';
 export interface GenState { running: boolean; stage: string; step?: number; total?: number; etaSeconds?: number; startedAt?: number; error?: string | null; errorCode?: string; modelId?: string }
 export interface CreatePreset { /** Image to Image sub-mode to open (the Prompt tab uses it for Change an area / Expand). */ kind?: 'restyle' | 'edit' | 'area' | 'expand'; mode?: Mode; modelId?: string; params?: Partial<GenParams>; initImage?: string; refImages?: string[] }
 export interface DesignPreset { backgroundId?: string; item?: GalleryItem; /** Scene description handed over from the Prompt tab. */ brief?: string }

@@ -62,11 +62,27 @@ function assetPatterns(variantId, platform) {
   return Array.isArray(v.assets) ? v.assets : v.assets[platform] || [];
 }
 
+/** Every build this platform could use (for a manual choice when the automatic detection is wrong). */
+function allVariants(hw) {
+  const { platform, arch } = hw;
+  const ok = (v) => (Array.isArray(v.platform) ? v.platform.includes(platform) : v.platform === platform);
+  if (platform === 'darwin') return arch === 'arm64' ? ['metal', 'cpu'].map((id) => ({ id, ...VARIANTS[id] })) : [{ id: 'cpu', ...VARIANTS.cpu }];
+  if (arch !== 'x64') return [];
+  return Object.keys(VARIANTS).filter((id) => ok(VARIANTS[id])).map((id) => ({ id, ...VARIANTS[id] }));
+}
+
 function pickAssets(variantId, platform, assets) {
   const picked = [];
-  for (const re of assetPatterns(variantId, platform)) {
+  const pats = assetPatterns(variantId, platform);
+  for (let i = 0; i < pats.length; i++) {
+    const re = pats[i];
     const hit = assets.find((a) => re.test(a.name));
-    if (!hit) throw new Error(`The latest llama.cpp release has no "${VARIANTS[variantId].label}" build for this system (looked for ${re}).`);
+    if (!hit) {
+      if (i > 0) continue;   // the second file (cudart runtime DLLs) is optional: newer builds may not ship it
+      const e = new Error(`The latest llama.cpp release has no "${VARIANTS[variantId].label}" build for this system (looked for ${re}).`);
+      e.code = 'engine-asset-missing';
+      throw e;
+    }
     picked.push(hit);
   }
   return picked;
@@ -170,6 +186,8 @@ class LlamaEngineManager {
     return {
       installed: p ? { tag: p.tag, variant: p.variant, variantLabel: (VARIANTS[p.variant] || {}).label || p.variant, dir: p.dir, installedAt: st.installedAt, verified: Boolean(st.verified) } : null,
       recommended: hw ? recommendVariants(hw) : [],
+      all: hw ? allVariants(hw) : [],
+      root: this.root,
       running: this.job ? { ...this.job.view } : null,
     };
   }
@@ -191,6 +209,7 @@ class LlamaEngineManager {
     const view = { state: 'running', step: 'resolve', message: 'Looking up the latest llama.cpp release...', percent: 0, speedBps: 0, etaSeconds: null, downloadedBytes: 0, totalBytes: 0, resumedBytes: 0, connections: 0, files: [], variant: null, tag: null, note: '' };
     this.job = { controller, view, paused: false, last: 0 };
     this.push({}, true);
+    try { await fsp.mkdir(path.join(this.root, 'downloads'), { recursive: true }); } catch { /* shown later if the disk is not writable */ }
     const signal = controller.signal;
     try {
       let release;
@@ -210,8 +229,8 @@ class LlamaEngineManager {
         } catch (err) {
           if (err && (err.aborted || signal.aborted)) throw err;
           lastError = err;
-          if (err && err.code !== 'engine-start-failed') throw err;
-          this.push({ note: `${VARIANTS[id].label} could not start (${String(err.message).slice(0, 120)}). Trying the next option...` }, true);
+          if (err && err.code !== 'engine-start-failed' && !(variant === 'auto' && err.code === 'engine-asset-missing')) throw err;
+          this.push({ note: `${VARIANTS[id].label} ${err.code === 'engine-asset-missing' ? 'is not in this release' : 'could not start'} (${String(err.message).slice(0, 120)}). Trying the next option...` }, true);
         }
       }
       throw lastError || new Error('No chat engine build could be started.');
@@ -300,4 +319,4 @@ class LlamaEngineManager {
   }
 }
 
-module.exports = { LlamaEngineManager, VARIANTS, recommendVariants, pickAssets, parseAssetsHtml, resolveRelease, REPO, isTar };
+module.exports = { LlamaEngineManager, VARIANTS, recommendVariants, allVariants, pickAssets, parseAssetsHtml, resolveRelease, REPO, isTar };

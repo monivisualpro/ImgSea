@@ -56,10 +56,10 @@ async function run() {
     // Navigation: five header tabs (Prompt, Create, Edit, Gallery, Models) and a second row for Create / Models.
     nav(label){
       const click = (name) => { const t = [...document.querySelectorAll('[role=tab]')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === name); if (t) t.click(); return !!t; };
-      const top = { Create: 'Create', Gallery: 'Gallery', Models: 'Models', Editor: 'Edit', Prompt: 'Prompt' }[label];
+      const top = { Create: 'Create', Gallery: 'Gallery', Models: 'Settings', Editor: 'Edit', Prompt: 'Prompt' }[label];
       if (top) return click(top);
       if (label === 'Design') { click('Create'); setTimeout(() => click('Thumbnail Designer'), 80); return true; }
-      if (label === 'Settings') { click('Models'); setTimeout(() => click('Environment'), 80); return true; }
+      if (label === 'Settings') { click('Settings'); setTimeout(() => click('Environment'), 80); return true; }
       if (label === 'Batch') { click('Create'); setTimeout(() => click('Batch Prompt'), 80); return true; }
       return false;
     },

@@ -22,7 +22,7 @@ def audit(pg, label):
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1600, 'height': 1000})
     pg.add_init_script(MOCK); pg.goto(URL); pg.wait_for_timeout(2500)
-    for t in ['Prompt', 'Create', 'Edit', 'Gallery', 'Models']:
+    for t in ['Prompt', 'Create', 'Edit', 'Gallery', 'Settings']:
         pg.get_by_role('tab', name=t, exact=True).first.click(); pg.wait_for_timeout(1200); audit(pg, t)
     pg.get_by_role('tab', name='Prompt', exact=True).first.click(); pg.wait_for_timeout(800)
     pg.get_by_label('Message', exact=True).fill('a rainy street'); pg.get_by_test_id('send').click(); pg.wait_for_selector('[data-testid=prompt-card]', timeout=8000); pg.wait_for_timeout(400); audit(pg, 'Prompt chat with a prompt card')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         pg.get_by_role('tab', name=t).first.click(); pg.wait_for_timeout(1000); audit(pg, 'Create / ' + t)
         if t == 'Batch Prompt':
             pg.get_by_test_id('write-with-chat').click(); pg.wait_for_timeout(500); audit(pg, 'Batch / Write prompts with chat'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.get_by_role('tab', name='Models').first.click(); pg.get_by_role('tab', name='Environment').first.click(); pg.wait_for_timeout(800); audit(pg, 'Environment')
+    pg.get_by_role('tab', name='Settings').first.click(); pg.get_by_role('tab', name='Environment').first.click(); pg.wait_for_timeout(800); audit(pg, 'Environment')
     pg.get_by_role('tab', name='Create', exact=True).first.click(); pg.get_by_role('tab', name='Thumbnail Designer', exact=True).click(); pg.wait_for_timeout(800)
     for st in ['1 · Design', '2 · Text']:
         pg.get_by_role('button', name=st).first.click(); pg.wait_for_timeout(400); audit(pg, 'Thumbnail ' + st)

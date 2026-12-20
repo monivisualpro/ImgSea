@@ -8,7 +8,7 @@ def boot(p, extra=''):
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(extra); pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(900)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(900)
     pg.get_by_role('button',name='+ Add my own model').click(); pg.wait_for_timeout(400)
     return b,pg,errs
 with sync_playwright() as p:
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':950}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script("window.__catProblems={folder:'x',rejected:[{file:'bad.json',id:'my-new',problems:['name/family/tasks incomplete','my-new.diffusion: missing repo']}]};"); pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200)
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(900)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(900)
     bx=pg.get_by_test_id('catalog-problems')
     ok('a rejected model description is listed with its file, id and reasons', bx.is_visible() and 'bad.json' in bx.inner_text() and 'missing repo' in bx.inner_text())
     pg.get_by_test_id('open-catalog-folder').click(); pg.wait_for_timeout(200)

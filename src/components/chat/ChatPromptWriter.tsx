@@ -24,7 +24,7 @@ export const ChatPromptWriter: React.FC<{ open: boolean; onClose: () => void; im
   useEffect(() => { if (!modelId && setup.ready[0]) setModelId(setup.ready[0].id); }, [setup.ready, modelId]);
   if (!studio) return null;
   const api = studio.chat;
-  const blocker = !setup.engine?.hasEngine ? 'Install the chat engine first (Prompt tab or Models ▸ Environment).' : !setup.ready.length ? 'Choose or download a chat model first (Prompt tab).' : '';
+  const blocker = !setup.engine?.hasEngine ? 'Install the chat engine first (Prompt tab or Settings ▸ Environment).' : !setup.ready.length ? 'Choose or download a chat model first (Prompt tab).' : '';
 
   const write = async () => {
     setBusy(true); setError(''); setList([]);

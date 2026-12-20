@@ -106,7 +106,7 @@ Not included: Freeform Pen and Curvature Pen, snapping, path export to SVG, and 
 
 ### The interface
 
-The app uses one dark-navy layout with five header tabs: **Prompt · Create · Edit · Gallery · Models**. **Create** has sub-tabs **Text to Image · Image to Image · Thumbnail Designer · Batch Prompt** (only the selected one is shown). **Models** has sub-tabs **Models** (download / manage, with licence and usage info on every model) and **Environment** (engine, folders, token, memory settings). There is no gear icon and no status pill in the header.
+The app uses one dark-navy layout with five header tabs: **Prompt · Create · Edit · Gallery · Settings**. **Create** has sub-tabs **Text to Image · Image to Image · Thumbnail Designer · Batch Prompt** (only the selected one is shown). **Models** has sub-tabs **Models** (download / manage, with licence and usage info on every model) and **Environment** (engine, folders, token, memory settings). There is no gear icon and no status pill in the header.
 
 Inside the Edit tab:
 

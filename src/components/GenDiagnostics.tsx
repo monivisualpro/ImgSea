@@ -32,7 +32,7 @@ export const GenDiagnostics: React.FC<{ elapsed: number }> = ({ elapsed }) => {
   return (
     <div className="space-y-2 text-[11px] text-dim">
       <div>Engine: <b className="text-ink">{engine?.installed?.variantLabel || 'unknown'}</b>{d && d.backend !== 'unknown' ? <> · using <b className="text-ink">{d.backend.toUpperCase()}</b>{d.device ? ` (${d.device})` : ''}</> : null}{d?.progress ? <> · {d.progress.secPerIt.toFixed(1)} s per step</> : null}</div>
-      {d?.phase && d.phase !== 'done' && <div>App is now: <b className="text-ink">{d.phase}</b> ({d.phaseSeconds ?? 0} s){(d.phaseSeconds ?? 0) > 20 && d.phase.startsWith('saving') ? <span className="text-[#FFB547]"> — writing to this folder is slow or blocked. Set another output folder in Models ▸ Environment.</span> : null}</div>}
+      {d?.phase && d.phase !== 'done' && <div>App is now: <b className="text-ink">{d.phase}</b> ({d.phaseSeconds ?? 0} s){(d.phaseSeconds ?? 0) > 20 && d.phase.startsWith('saving') ? <span className="text-[#FFB547]"> — writing to this folder is slow or blocked. Set another output folder in Settings ▸ Environment.</span> : null}</div>}
       {warn && (
         <div className="rounded-[12px] border border-[#FFB547]/30 bg-[#FFB547]/[0.06] p-3 space-y-2 text-ink">
           <div>
@@ -42,7 +42,7 @@ export const GenDiagnostics: React.FC<{ elapsed: number }> = ({ elapsed }) => {
             Fixes, in this order:
           </div>
           <ol className="list-decimal pl-4 space-y-0.5 text-dim">
-            {onCpu && <li>Models ▸ Environment → reinstall the engine as <b>NVIDIA GPU (CUDA 12)</b> (GeForce/RTX) or <b>GPU (Vulkan)</b> and update your graphics driver.</li>}
+            {onCpu && <li>Settings ▸ Environment → reinstall the engine as <b>NVIDIA GPU (CUDA 12)</b> (GeForce/RTX) or <b>GPU (Vulkan)</b> and update your graphics driver.</li>}
             <li>Cancel, then turn on <b>Low memory mode</b> and try a smaller size (the <b>Draft</b> quality, or 768×768).</li>
             <li>Use the smaller <b>Q4</b> download of the model (Models page).</li>
           </ol>

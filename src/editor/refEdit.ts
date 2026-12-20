@@ -38,7 +38,7 @@ export function presetById(id: string): RefPreset | undefined { return REF_PRESE
 
 /** Why the run cannot start (empty string = it can). */
 export function refProblem(o: { refs: number; prompt: string; modelReady: boolean; engineReady: boolean; busy: boolean; max?: number }): string {
-  if (!o.engineReady) return 'Install the image engine in Models ▸ Environment first.';
+  if (!o.engineReady) return 'Install the image engine in Settings ▸ Environment first.';
   if (!o.modelReady) return 'Download an editing model (FLUX.2 [klein] or Qwen-Image Edit) on the Models page first.';
   if (o.refs < 1) return 'Add at least one picture.';
   const max = o.max ?? MAX_REFS;

@@ -312,7 +312,7 @@ export const PromptPage: React.FC = () => {
 
   const blockReason = (card: PromptCard, s: ChatSession): string => {
     if (!imageModel) return 'Choose an image model in the bar above.';
-    if (!imgEngine?.hasEngine) return 'Install the image engine in Models ▸ Environment first.';
+    if (!imgEngine?.hasEngine) return 'Install the image engine in Settings ▸ Environment first.';
     if (card.target === 'edit') {
       if (!imageModel.tasks.includes('edit')) return 'This image model cannot edit pictures. Choose an Edit model (for example Qwen-Image Edit).';
       if (!latestPics(s).length && !s.messages.some((m) => m.results?.length)) return 'Attach the picture to edit in your message first.';
@@ -376,7 +376,7 @@ export const PromptPage: React.FC = () => {
 
   const varyBlocked = (): string => {
     if (!imageModel) return 'Choose an image model in the bar above.';
-    if (!imgEngine?.hasEngine) return 'Install the image engine in Models ▸ Environment first.';
+    if (!imgEngine?.hasEngine) return 'Install the image engine in Settings ▸ Environment first.';
     if (!imageModel.tasks.includes('img2img')) return 'This image model has no image-to-image mode. Choose one that has it (see Models).';
     if (gen.running) return 'An image is already being drawn.';
     return '';

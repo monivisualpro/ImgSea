@@ -1,20 +1,53 @@
 import React from 'react';
-import { Boxes, ImageIcon, Images, Sparkles, Wand2, Type, Layers3, MessageSquareText, Pencil, Cpu } from 'lucide-react';
+import { Boxes, ImageIcon, Images, Sparkles, Wand2, Type, Layers3, MessageSquareText, Cpu, Settings, Info, MemoryStick, PowerOff } from 'lucide-react';
 import { useStudio, type Page } from '../../state/StudioContext';
 import { cx } from '../ui';
 import { UpdateDetails } from '../UpdateDetails';
 import { studio } from '../../services/studio';
 
-/** The five top-level areas: Prompt | Create | Edit | Gallery | Models. Create and Models each own a second row of tabs (see SubTabs). */
-export type Area = 'prompt' | 'create' | 'editor' | 'gallery' | 'models';
-export const AREA_OF: Record<Page, Area> = { prompt: 'prompt', create: 'create', batch: 'create', design: 'create', editor: 'editor', gallery: 'gallery', models: 'models', settings: 'models' };
+/** The five top-level areas: Prompt | Create | Edit | Gallery | Settings. Create and Settings each own a second row of tabs (see SubTabs). */
+export type Area = 'prompt' | 'create' | 'editor' | 'gallery' | 'settings';
+export const AREA_OF: Record<Page, Area> = { prompt: 'prompt', create: 'create', batch: 'create', design: 'create', editor: 'editor', gallery: 'gallery', models: 'settings', settings: 'settings', about: 'settings' };
 const AREAS: { area: Area; label: string; icon: React.ReactNode; page: Page }[] = [
   { area: 'prompt', label: 'Prompt', icon: <MessageSquareText size={15} />, page: 'prompt' },
   { area: 'create', label: 'Create', icon: <Sparkles size={15} />, page: 'create' },
   { area: 'editor', label: 'Edit', icon: <Wand2 size={15} />, page: 'editor' },
   { area: 'gallery', label: 'Gallery', icon: <Images size={15} />, page: 'gallery' },
-  { area: 'models', label: 'Models', icon: <Boxes size={15} />, page: 'models' },
+  { area: 'settings', label: 'Settings', icon: <Settings size={15} />, page: 'models' },
 ];
+
+/** Two icon buttons on the right of the header: free the GPU memory, or stop everything that holds a model. */
+const MemoryButtons: React.FC = () => {
+  const { toast, gen } = useStudio();
+  const [busy, setBusy] = React.useState<'' | 'free' | 'all'>('');
+  const api = studio;
+  if (!api) return null;
+  const run = async (kind: 'free' | 'all') => {
+    setBusy(kind);
+    try {
+      if (kind === 'free') {
+        const r = await api.chat.freeVram();
+        if (!r.ok) toast(r.error || 'Could not free the memory.', 'error'); else toast('The image model and the chat model were unloaded. They load again when you need them.', 'ok');
+      } else {
+        const r = await api.server.unloadAll();
+        if (!r.ok) toast(r.error || 'Could not unload the models.', 'error'); else toast('Everything was stopped and all models were unloaded.', 'ok');
+      }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Something went wrong.', 'error'); }
+    finally { setBusy(''); }
+  };
+  const cls = 'group relative h-8 w-8 grid place-items-center rounded-md text-dim hover:text-ink hover:bg-raised border border-transparent hover:border-line-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
+  const tip = 'pointer-events-none absolute top-[36px] right-0 z-50 whitespace-nowrap rounded-md bg-raised border border-line px-2 py-1 text-[11px] text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100';
+  return (
+    <div className="flex items-center gap-1" data-testid="memory-buttons">
+      <button type="button" className={cls} aria-label="Free VRAM" data-testid="free-vram-btn" disabled={busy !== '' || gen.running} onClick={() => void run('free')}>
+        <MemoryStick size={17} /><span role="tooltip" className={tip}>{gen.running ? 'Free VRAM (wait: drawing)' : 'Free VRAM: unload the image and chat models'}</span>
+      </button>
+      <button type="button" className={cls} aria-label="Unload all models" data-testid="unload-all-btn" disabled={busy !== ''} onClick={() => void run('all')}>
+        <PowerOff size={17} /><span role="tooltip" className={tip}>Unload all models (also stops a drawing in progress)</span>
+      </button>
+    </div>
+  );
+};
 
 export const AppHeader: React.FC = () => {
   const { page, setPage, update, skipUpdate } = useStudio();
@@ -42,7 +75,8 @@ export const AppHeader: React.FC = () => {
           ))}
         </div>
       </nav>
-      <div className="min-w-[96px] xl:w-[190px] shrink-0 flex justify-end relative">
+      <div className="min-w-[96px] xl:w-[190px] shrink-0 flex justify-end items-center gap-1.5 relative">
+        <MemoryButtons />
         {update && (
           <>
             <button type="button" data-testid="update-pill" aria-expanded={upOpen} aria-haspopup="dialog" aria-label={`Update available: version ${update.latest}`} onClick={() => setUpOpen(o => !o)}
@@ -69,17 +103,18 @@ const CREATE_SUBS: Sub[] = [
 const MODEL_SUBS: Sub[] = [
   { key: 'models', label: 'Models', icon: <Boxes size={14} />, page: 'models' },
   { key: 'env', label: 'Environment', icon: <Cpu size={14} />, page: 'settings' },
+  { key: 'about', label: 'About', icon: <Info size={14} />, page: 'about' },
 ];
 
-/** Second row of tabs for the Create and Models areas. Shows nothing for the other areas. */
+/** Second row of tabs for the Create and Settings areas. Shows nothing for the other areas. */
 export const SubTabs: React.FC = () => {
   const { page, setPage, createTab, setCreateTab } = useStudio();
   const area = AREA_OF[page];
-  const subs = area === 'create' ? CREATE_SUBS : area === 'models' ? MODEL_SUBS : null;
+  const subs = area === 'create' ? CREATE_SUBS : area === 'settings' ? MODEL_SUBS : null;
   if (!subs) return null;
   const on = (s: Sub) => page === s.page && (!s.create || createTab === s.create);
   return (
-    <div role="tablist" aria-label={area === 'create' ? 'Create modes' : 'Models and environment'} className="h-11 shrink-0 bg-panel border-b border-line-soft px-4 flex items-center gap-1.5" data-testid="sub-tabs">
+    <div role="tablist" aria-label={area === 'create' ? 'Create modes' : 'Settings sections'} className="h-11 shrink-0 bg-panel border-b border-line-soft px-4 flex items-center gap-1.5" data-testid="sub-tabs">
       {subs.map(s => (
         <button key={s.key} role="tab" aria-selected={on(s)} onClick={() => { if (s.create) setCreateTab(s.create); setPage(s.page); }}
           className={cx('flex items-center gap-2 px-4 h-8 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors', on(s) ? 'bg-brand/25 text-ink ring-1 ring-brand/70' : 'text-dim hover:text-ink hover:bg-raised')}>

@@ -415,7 +415,7 @@ export const ModelsPage: React.FC = () => {
       <div className="space-y-2 pt-2" data-testid="chat-models-section">
         <div>
           <h2 className="text-base font-bold text-ink">Chat models (Prompt tab)</h2>
-          <div className="text-xs text-dim">Language models that write and improve your prompts. Models you already downloaded for FLUX.2, Z-Image or Qwen Edit show up here by themselves. The chat engine that runs them is in Models ▸ Environment.</div>
+          <div className="text-xs text-dim">Language models that write and improve your prompts. Models you already downloaded for FLUX.2, Z-Image or Qwen Edit show up here by themselves. The chat engine that runs them is in Settings ▸ Environment.</div>
         </div>
         <ChatModelGrid ready={chatSetup.ready} recommended={chatSetup.recommended} progress={chatSetup.modelProgress} refresh={chatSetup.refresh} />
       </div>

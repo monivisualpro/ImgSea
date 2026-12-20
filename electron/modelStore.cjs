@@ -207,7 +207,7 @@ function friendlyDownloadError(err) {
   const msg = err && err.message ? String(err.message) : '';
   const m = msg.match(/HTTP (401|403) for https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/[^/]+\/([^?\s]+)/);
   if (!m) return null;
-  return `Hugging Face refused access to ${m[3].split('/').pop()} (repository ${m[2]} is gated or needs a login). Your other files are kept. Add a free Hugging Face access token in Models ▸ Environment and accept the model's terms on its Hugging Face page, then press Download again.`;
+  return `Hugging Face refused access to ${m[3].split('/').pop()} (repository ${m[2]} is gated or needs a login). Your other files are kept. Add a free Hugging Face access token in Settings ▸ Environment and accept the model's terms on its Hugging Face page, then press Download again.`;
 }
 
 async function download({ root, model, choices = {}, token, signal, onProgress, maxBytesPerSec = 0 }) {

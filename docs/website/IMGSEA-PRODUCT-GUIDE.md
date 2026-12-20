@@ -67,6 +67,7 @@ icon: file
 | Prompt tab | A local chat model writes and improves prompts, reads your pictures and can draw for you. |
 | Gallery | Every picture with its prompt and settings, ready to reuse, edit, upscale or add text to. |
 | Models | See size and licence first, then download. Use models you already have. |
+| Memory buttons | Two icons in the top bar free the graphics-card memory or unload all models. |
 | Works offline | No account. Downloading a model or engine needs the internet once. |
 
 ## <span style="color: #2774FC;">System Requirements</span>
@@ -83,13 +84,13 @@ Run the installer (Windows), open the `.dmg` and drag ImgSea to Applications (ma
 
 ### <span style="color: #FFB020;">Step 2. Install the image engine</span>
 
-Go to **Models > Environment**. Press **Check my setup** to see your graphics card, driver and free space. In **Image engine**, install the build that matches your computer (NVIDIA CUDA, Vulkan or CPU). It is one small download. No Python is needed.
+Go to **Settings > Environment**. Press **Check my setup** to see your graphics card, driver and free space. In **Image engine**, install the build that matches your computer (NVIDIA CUDA, Vulkan or CPU). It is one small download. No Python is needed.
 
 ![Environment page with updates, health check and engines](https://drive.google.com/uc?export=view&id=1scQSb_mqAMf1IMO9aPuIETKEoQQsHhPj)
 
 ### <span style="color: #FFB020;">Step 3. Download a model</span>
 
-Open **Models**. Each card shows the size, tags and licence, including whether commercial use is allowed. **FLUX.2 [klein] 4B** is a good first choice. Press **Download**; downloads resume if they stop. If a model says it needs permission, add a free Hugging Face token in **Environment**.
+Open **Settings > Models**. Each card shows the size, tags and licence, including whether commercial use is allowed. **FLUX.2 [klein] 4B** is a good first choice. Press **Download**; downloads resume if they stop. If a model says it needs permission, add a free Hugging Face token in **Environment**.
 
 ![Models page with downloadable model cards](https://drive.google.com/uc?export=view&id=1z0qEedpwtlK41lY_1XAXd12ove2WOOnK)
 
@@ -115,7 +116,7 @@ Open **Create > Image to Image**, add a picture and pick a mode: **Restyle**, **
 
 ![Create tab, Image to Image with 3D camera angle](https://drive.google.com/uc?export=view&id=14I0rJhlSlLe-QZrALd6p-CgWMB33XsNp)
 
-> **Tip:** the **3D camera angle** panel appears when you own a Multiple Angles LoRA. Choose a direction, height and distance, then Generate.
+> **Tip:** the **3D camera angle** panel uses a Multiple Angles LoRA. If you do not have the file yet, press **Download** in the panel. Choose a direction, height and distance, then Generate.
 
 ## <span style="color: #2774FC;">Tutorial: Thumbnails and Posters with Text</span>
 
@@ -147,7 +148,7 @@ The **Prompt** tab is a chat with a local language model. Describe an idea, or d
 - Drag a picture from the gallery panel on the right into the box to ask for changes to it.
 - Quick chips such as **Shorter**, **More detail** and **Add title text** rewrite the last prompt.
 
-Install the chat engine once in **Environment > Chat engine**, and download a chat model in **Models**.
+Install the chat engine once in **Environment > Chat engine**, and download a chat model in **Settings > Models**.
 
 ![Prompt tab](https://drive.google.com/uc?export=view&id=1-6HDrEEQGRY7diA_jGa9OEvsOmBDOxgi)
 
@@ -181,9 +182,13 @@ Press **Export** when you are done.
 
 ![Edit tab with layers and AI Tools](https://drive.google.com/uc?export=view&id=1ozosAkltzrsVse_MMlap6cedVt8DQD1P)
 
+## <span style="color: #2774FC;">Settings: Models, Environment, About</span>
+
+The last top tab is **Settings**. It has three sections: **Models** (download and manage models), **Environment** (engine, health check, storage, updates) and **About** (the app version, who made it and useful links).
+
 ## <span style="color: #2774FC;">Updates</span>
 
-In **Models > Environment > Updates**, ImgSea can check quietly when it starts, at most every 12 hours. If a newer version exists, an **Update** button appears at the top. Nothing downloads or installs on its own: you read what is new, then choose **Download Update**. You can also press **Check for updates** at any time, or skip a version.
+In **Settings > Environment > Updates**, ImgSea can check quietly when it starts, at most every 12 hours. If a newer version exists, an **Update** button appears at the top. Nothing downloads or installs on its own: you read what is new, then choose **Download Update**. You can also press **Check for updates** at any time, or skip a version.
 
 ## <span style="color: #2774FC;">Troubleshooting</span>
 

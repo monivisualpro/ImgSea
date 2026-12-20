@@ -4,7 +4,7 @@ export interface ChatModelRecommended { id: string; name: string; vendor: string
 export interface ChatRuntime { state: 'stopped' | 'loading' | 'ready' | 'error'; modelId: string | null; vision: boolean; busy: boolean; error: string; port?: number }
 export interface ChatEngineStatus {
   installed: { tag: string; variant: string; variantLabel: string; dir: string; installedAt: string; verified: boolean } | null;
-  recommended: { id: string; label: string; note?: string }[]; running: unknown; custom: string; hasEngine: boolean; runtime: ChatRuntime; memory: 'one' | 'both';
+  recommended: { id: string; label: string; note?: string }[]; all?: { id: string; label: string; detail?: string }[]; root?: string; running: unknown; custom: string; hasEngine: boolean; runtime: ChatRuntime; memory: 'one' | 'both';
 }
 export interface ChatSkill { refs?: { name: string; text: string }[]; id: string; name: string; description: string; models: string[]; families: string[]; sources: string[]; kind: string; verified: string; body: string; origin: 'bundled' | 'user' | 'folder'; dir: string }
 export interface ChatSessionSummary { id: string; title: string; folder: string; createdAt: string; updatedAt: string; count: number; preview: string }

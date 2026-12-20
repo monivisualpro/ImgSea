@@ -22,6 +22,7 @@ const { SdServer } = require('./sdServer.cjs');
 const stale = require('./stale.cjs');
 const { importPromptFile } = require('./batchImport.cjs');
 const upscaler = require('./upscaler.cjs');
+const cameraLoras = require('./cameraLoras.cjs');
 const vision = require('./vision.cjs');
 // Keeps the last 400 console lines so Help ▸ Environment Diagnostics can show them (nothing is written to disk or sent anywhere).
 const LOG_RING = [];
@@ -493,6 +494,15 @@ function registerIpc() {
   handle('chat:runtime', () => chat.llama.info());
   handle('chat:complete', (req) => chat.complete(req));
   handle('chat:cancel', (reqId) => chat.cancel(reqId));
+  // Header button "Unload all models": stops a drawing in progress, any upscale, and every model process (image + chat) so the GPU memory is free.
+  handle('models:unload-all', async () => {
+    try {
+      if (jobs.gen) jobs.gen.controller.abort();
+      if (jobs.up) jobs.up.controller.abort();
+      await chat.llama.stop('manual'); await server.stop('manual');
+      return { ok: true };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
   handle('chat:free-vram', async () => { if (jobs.gen) return { ok: false, error: 'An image is being drawn right now. Wait for it to finish.' }; await chat.llama.stop('manual'); await server.stop('manual'); return { ok: true }; });
   handle('chat:sessions-list', (q) => chat.sessions.list(q));
   handle('chat:sessions-get', (id) => chat.sessions.get(id));
@@ -686,6 +696,21 @@ function registerIpc() {
   handle('loras:list', async () => {
     try { return (await fs.promises.readdir(lorasDir())).filter((n) => /\.(safetensors|gguf|sft)$/i.test(n)).sort().map((n) => ({ name: n, path: path.join(lorasDir(), n) })); } catch { return []; }
   });
+  handle('loras:camera-list', async () => ({ items: await cameraLoras.list(lorasDir()) }));
+  const cameraDownloads = new Map();
+  handle('loras:camera-download', async (id) => {
+    if (cameraDownloads.has(id)) return { ok: false, error: 'Already downloading.' };
+    const controller = new AbortController();
+    cameraDownloads.set(id, controller);
+    try {
+      await cameraLoras.download({ lorasDir: lorasDir(), id, token: config.get().hfToken, signal: controller.signal, maxBytesPerSec: config.get().downloadLimitBps, onProgress: (p) => send('loras:camera-progress', p) });
+      return { ok: true };
+    } catch (err) {
+      if (err && err.aborted) return { ok: false, paused: true };
+      return { ok: false, error: err.message, code: err.code };
+    } finally { cameraDownloads.delete(id); }
+  });
+  handle('loras:camera-pause', (id) => { const c = cameraDownloads.get(id); if (c) { c.abort(); return true; } return false; });
   handle('loras:open-folder', async () => { await fs.promises.mkdir(lorasDir(), { recursive: true }); await shell.openPath(lorasDir()); return lorasDir(); });
   handle('models:import-cancel', () => { if (jobs.importing) { jobs.importing.abort(); return true; } return false; });
   handle('models:disk', async () => ({ bytes: await store.diskUsage(modelsRoot()), path: modelsRoot() }));

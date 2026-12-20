@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PageActiveProvider, PageErrorBoundary } from './state/PageActive';
 import { StudioProvider, useStudio } from './state/StudioContext';
+import { AboutPage } from './pages/AboutPage';
 import { AppHeader, SubTabs } from './components/editor/AppHeader';
 import { Button, Modal, cx } from './components/ui';
 import { CreatePage } from './pages/CreatePage';
@@ -49,12 +50,13 @@ const Shell: React.FC = () => {
         {page === 'gallery' && <PageErrorBoundary name="Gallery"><GalleryPage /></PageErrorBoundary>}
         {page === 'models' && <PageErrorBoundary name="Models"><ModelsPage /></PageErrorBoundary>}
         {page === 'settings' && <PageErrorBoundary name="Settings"><SettingsPage /></PageErrorBoundary>}
+        {page === 'about' && <PageErrorBoundary name="About"><AboutPage /></PageErrorBoundary>}
       </main>
       <Toasts />
       <Modal open={Boolean(showNotice)} onClose={() => void patchSettings({ acknowledgedNotice: true })} title="Welcome to ImgSea | Local AI Image Studio">
         <div className="space-y-3 text-xs text-dim leading-relaxed">
           <p>Everything runs <b className="text-ink">on your computer</b>. Your prompts and images never leave it. The only downloads are the engine and the models you choose.</p>
-          <p><b className="text-ink">Quick start:</b> 1) Models ▸ Environment → Install engine. 2) Models → download <i>FLUX.2 [klein] 4B</i> (a great first model). 3) Create.</p>
+          <p><b className="text-ink">Quick start:</b> 1) Settings ▸ Environment → Install engine. 2) Models → download <i>FLUX.2 [klein] 4B</i> (a great first model). 3) Create.</p>
           <p>Every model shows its licence and what you may use it for. You are responsible for what you create: no sexual content involving minors, no realistic images of real people without consent, and follow your local laws. Community models may have no content filter.</p>
           <div className="flex justify-end"><Button variant="primary" onClick={() => void patchSettings({ acknowledgedNotice: true })}>I understand</Button></div>
         </div>

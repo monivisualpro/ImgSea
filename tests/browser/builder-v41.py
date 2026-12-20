@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':1000}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(MOCK); pg.add_init_script(Q); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2000)
-    pg.get_by_role('tab',name='Models',exact=True).first.click(); pg.wait_for_timeout(600)
+    pg.get_by_role('tab',name='Settings',exact=True).first.click(); pg.wait_for_timeout(600)
     pg.get_by_test_id('open-builder').click(); pg.wait_for_timeout(400)
     ok('the window opens with a required Diffusion model part', pg.get_by_test_id('part-diffusion').count()==1 and 'required' in pg.get_by_test_id('part-diffusion').inner_text())
     ok('Add is off until a main file is ticked', pg.get_by_test_id('builder-add').is_disabled())

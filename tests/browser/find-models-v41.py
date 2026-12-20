@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1400,'height':900}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
     pg.add_init_script(MOCK); pg.add_init_script(FOUND); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2000)
-    pg.get_by_role('tab',name='Models',exact=True).click(); pg.wait_for_timeout(600)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.wait_for_timeout(600)
     ok('the button is on the Models page', pg.get_by_test_id('find-models').count()==1)
     pg.get_by_test_id('find-models').click(); pg.wait_for_timeout(500)
     ok('the picked folder is searched', pg.evaluate('window.__adoptPrev')=={'folder':'D:\\\\Downloads\\\\models'} or 'Downloads' in str(pg.evaluate('window.__adoptPrev')), pg.evaluate('window.__adoptPrev'))

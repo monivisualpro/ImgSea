@@ -6,7 +6,7 @@ import { Button, cx } from './ui';
 /** LoRA add-ons for the Create page. LoRAs only work with the model family they were trained for; the engine says so if they do not match. */
 export const LoraPicker: React.FC<{ canPick: boolean; onChange: (l: { path: string; multiplier: number }[]) => void; pick: () => Promise<string | null>; found?: () => Promise<{ name: string; path: string }[]>; openFolder?: () => void; notify: (m: string) => void; modelName?: string;
   /** Ask the picker to switch a LoRA on (found by name) at a strength. A new `token` is a new request. */
-  want?: { match: RegExp; strength: number; token: number };
+  want?: { match: RegExp; strength: number; token: number; fallback?: RegExp };
   /** Tells the page which LoRAs are in the list (for example, whether the Multiple Angles LoRA is on). */
   onList?: (l: LoraEntry[]) => void;
   /** Names of every LoRA the user can choose (folder + added files). */
@@ -42,11 +42,12 @@ export const LoraPicker: React.FC<{ canPick: boolean; onChange: (l: { path: stri
       setList(l => addLora(l, path).map(e => e.path === path ? { ...e, on: true, strength: clampStrength(want.strength) } : e));
       setSlots(sl => sl.includes(path) ? sl : (() => { const k = sl.findIndex(p => !p); const n = [...sl]; n[k < 0 ? 0 : k] = path; return n; })());
     };
-    const have = list.find(e => want.match.test(e.name));
+    const have = list.find(e => want.match.test(e.name)) ?? (want.fallback ? list.find(e => want.fallback!.test(e.name)) : undefined);
     if (have) { place(have.path); return; }
     if (!listFound) { notify('Add the LoRA file first.'); return; }
     void listFound().then(r => {
-      const f = (Array.isArray(r) ? r : []).find(x => want.match.test(x.name));
+      const arr = Array.isArray(r) ? r : []; setFound(arr);   // the folder may have just gained a file (a download)
+      const f = arr.find(x => want.match.test(x.name)) ?? (want.fallback ? arr.find(x => want.fallback!.test(x.name)) : undefined);
       if (!f) { notify('That LoRA is not in your loras folder yet. Put the .safetensors file there (button: Open loras folder).'); return; }
       place(f.path);
     }).catch(() => notify('Could not read the loras folder.'));

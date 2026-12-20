@@ -8,6 +8,8 @@ export interface QuantOption { id: string; note: string; gb: number; available: 
 export interface ComponentInfo { label: string; optional: boolean; fixed: boolean; gb?: number; available?: boolean | null; default?: string; options: QuantOption[] }
 
 /** Second "refine" pass (hires fix): enlarge the first picture, then redraw it lightly. */
+export interface CameraLoraInfo { id: 'qwen' | 'flux2'; label: string; repo: string; file: string; approxBytes: number; license: string; commercial: boolean; forModel: string; note: string; state: 'none' | 'partial' | 'installed'; downloadedBytes: number }
+export interface CameraLoraProgress { id: string; status: 'downloading' | 'verifying' | 'complete' | 'paused' | 'error'; percent?: number; downloadedBytes?: number; totalBytes?: number; error?: string }
 export interface Hires { enabled: boolean; scale: number; denoise: number; steps: number; upscaler: string }
 export type VaeMode = 'auto' | 'tiled' | 'full';
 export interface ModelPreset { id: string; label: string; steps: number; cfg: number; sampler: string; scheduler?: string; hires: { scale: number; denoise: number; steps: number; upscaler: string } | null; note: string }
@@ -121,7 +123,7 @@ export interface StudioApi {
     onProgress(cb: (p: { index: number; total: number; key: string; label: string }) => void): () => void;
   };
   health: { check(): Promise<HealthReport> };
-  server: { status(): Promise<{ state: string; modelId: string | null; busy: boolean }>; diagnostics(): Promise<ServerDiagnostics>; unload(): Promise<unknown>; onEvent(cb: (e: { type: string; state: string; modelId: string | null; message?: string; reason?: string }) => void): () => void };
+  server: { status(): Promise<{ state: string; modelId: string | null; busy: boolean }>; diagnostics(): Promise<ServerDiagnostics>; unload(): Promise<unknown>; unloadAll(): Promise<{ ok: boolean; error?: string }>; onEvent(cb: (e: { type: string; state: string; modelId: string | null; message?: string; reason?: string }) => void): () => void };
   models: {
     list(): Promise<CatalogModel[]>; inspect(o: { modelId: string; choices?: Choices }): Promise<InspectResult>;
     download(o: { modelId: string; choices?: Choices }): Promise<Result>; pause(id: string): Promise<boolean>; remove(id: string): Promise<boolean>;
@@ -130,6 +132,8 @@ export interface StudioApi {
     linkLookup(url: string): Promise<LinkLookup>; linkAdd(o: LinkAddRequest): Promise<{ ok: boolean; id?: string; error?: string }>; linkBuild(o: BuildFromPartsRequest): Promise<{ ok: boolean; id?: string; error?: string }>;
     catalogProblems(): Promise<{ folder: string; rejected: { file: string; id?: string; problems: string[] }[] }>; openCatalogFolder(): Promise<string>;
     importLora(file: string): Promise<{ ok: boolean; path?: string; reused?: boolean; error?: string }>; listLoras(): Promise<{ name: string; path: string }[]>; openLorasFolder(): Promise<string>;
+    cameraLoras(): Promise<{ items: CameraLoraInfo[] }>; downloadCameraLora(id: string): Promise<{ ok: boolean; paused?: boolean; error?: string }>; pauseCameraLora(id: string): Promise<boolean>;
+    onCameraLoraProgress(cb: (p: CameraLoraProgress) => void): () => void;
     importFiles(o: { name: string; files: Record<string, string>; mode: 'copy' | 'move' | 'link'; steps?: number; cfg?: number; edit?: boolean; maxRefs?: number }): Promise<{ ok: boolean; id?: string; copiedBytes?: number; reusedBytes?: number; movedFrom?: string[]; error?: string }>; importCancel(): Promise<boolean>; onImportProgress(cb: (p: { part: string; name: string; done: number; total: number }) => void): () => void;
     adoptAuto(): Promise<{ ok: boolean; scanned?: number; adopted?: { id: string; name: string }[]; error?: string }>;
     adoptPreview(o: { folder?: string }): Promise<{ ok: boolean; scanned?: number; folders?: string[]; unfinished?: string[]; found?: { id: string; name: string; files: string[] }[]; error?: string }>;

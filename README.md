@@ -24,7 +24,7 @@ Prompts and pictures never leave your computer. Developed by **Moni Visual Pro**
 
 | | |
 |---|---|
-| [![Text to Image](docs/images/create-text-to-image.jpg)](docs/images/create-text-to-image.jpg)<br>**Text to Image**<br>Choose a model, write a prompt, pick a picture shape and size, and press Generate. Negative prompt, LoRA add-ons, wildcards, a character sheet helper, prompt history and a "Recent" strip are on the same screen. | [![Image to Image](docs/images/create-image-to-image.jpg)](docs/images/create-image-to-image.jpg)<br>**Image to Image**<br>Restyle a picture, edit it by instruction ("make it night"), change one area, or expand the picture. Add up to three reference pictures on models that support it. A 3D camera-angle control uses a Multiple Angles LoRA, and a Before / After switch compares the result. |
+| [![Text to Image](docs/images/create-text-to-image.jpg)](docs/images/create-text-to-image.jpg)<br>**Text to Image**<br>Choose a model, write a prompt, pick a picture shape and size, and press Generate. Negative prompt, LoRA add-ons, wildcards, a character sheet helper, prompt history and a "Recent" strip are on the same screen. | [![Image to Image](docs/images/create-image-to-image.jpg)](docs/images/create-image-to-image.jpg)<br>**Image to Image**<br>Restyle a picture, edit it by instruction ("make it night"), change one area, or expand the picture. Add up to three reference pictures on models that support it. A 3D camera-angle control uses a Multiple Angles LoRA (a Download button fetches it for you), and a Before / After switch compares the result. |
 | [![Thumbnail Designer, step 1: design](docs/images/create-thumbnail-designer.jpg)](docs/images/create-thumbnail-designer.jpg)<br>**Thumbnail Designer: design**<br>Start from a template, pick a format (YouTube 1920x1080, 1280x720 and more), describe the picture, choose a look, add a person or reference photo, and let the app draw the background. You can let the model draw the words, or keep the text sharp by adding it in step 2. An OCR spelling check reads the result back. | [![Thumbnail Designer, step 2: text](docs/images/create-thumbnail-text.jpg)](docs/images/create-thumbnail-text.jpg)<br>**Thumbnail Designer: text**<br>Add title, subtitle, badge and footer layers that stay editable. Fonts and colours come from a Brand kit. The app detects the script and direction, and draws English, Hindi, Urdu and Arabic itself, so the letters are always spelled right. Export PNG or JPG, or upscale. |
 | [![Edit tab](docs/images/edit-tab.jpg)](docs/images/edit-tab.jpg)<br>**Edit tab**<br>A layered editor with menus, tools, layers, masks and history. The AI Tools panel has Remove Background, Object Selection, Inpainting (remove or change a painted area), Outpainting and New Background. Your gallery is in a strip at the bottom. | [![Gallery picture viewer](docs/images/create-image-selection.jpg)](docs/images/create-image-selection.jpg)<br>**Gallery and picture viewer**<br>Open any picture to see the prompt and settings. From there you can reuse the settings, edit it, add text (poster or thumbnail), open it in the editor, make a depth map or cut-out mask, upscale 2x to 8x, add regional prompts, make a seamless tile, copy the prompt, favourite, save or delete. |
 | [![Models tab](docs/images/models-tab.jpg)](docs/images/models-tab.jpg)<br>**Models**<br>Each model card shows its size, tags and licence (including whether commercial use is allowed) before you download. Filter by Installed, Fits my PC or Commercial OK. Find models you already have, build a model from parts, or add your own. | [![Environment settings](docs/images/settings-environment.jpg)](docs/images/settings-environment.jpg)<br>**Environment**<br>Update check, a read-only Health check of your graphics card and disk space, the image engine (CUDA, Vulkan or CPU) and the chat engine for the Prompt tab. Installing an engine is one small download. |
@@ -36,6 +36,7 @@ A local chat model (llama.cpp with Qwen or any `.gguf`) writes prompts for your 
 - **Batch Prompt:** run many prompts at once and view them as a grid.
 - **Editor extras:** smart objects, 100+ filters, a type engine, pen pressure for graphics tablets, dockable panels, print PDF with bleed and a colour-managed CMYK TIFF.
 - **Updates:** a quiet check against your own update address. Nothing is downloaded or installed automatically.
+- **Memory buttons:** two icons in the top bar free the graphics-card memory (**Free VRAM**) or stop and unload everything (**Unload all models**).
 - **Local-first:** no account, no cloud calls for drawing. Downloading a model or an engine needs the internet once.
 
 ## Download
@@ -51,7 +52,7 @@ Get the newest version from the [**latest release**](https://github.com/monivisu
 
 > Installers are **not code-signed** yet, so Windows SmartScreen and macOS Gatekeeper will warn the first time. Check the file against `SHA256SUMS.txt` if you want to be sure.
 
-**First start:** open **Models > Environment** and install the image engine, then **Models** and download a model (FLUX.2 [klein] 4B is a good first choice), then go to **Create**.
+**First start:** open **Settings > Environment** and install the image engine, then **Settings > Models** and download a model (FLUX.2 [klein] 4B is a good first choice), then go to **Create**.
 
 ## Documentation
 - [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) and [Markdown](docs/SOFTWARE_GUIDE.md): what each button does, values to use, system requirements.
@@ -65,7 +66,7 @@ Needs Node.js 20 or newer.
 npm install --legacy-peer-deps
 npm run electron:dev        # Windows: START-WINDOWS.bat
 ```
-First start: **Settings → Install engine**, then **Models → Download** a model (FLUX.2 [klein] 4B is a good first choice), then **Create**.
+First start: **Settings → Environment → Install engine**, then **Settings → Models → Download** a model (FLUX.2 [klein] 4B is a good first choice), then **Create**.
 
 ## Build installers
 ```bash

@@ -34,7 +34,7 @@ contextBridge.exposeInMainWorld('studio', {
     removeVersion: call('engine:remove-version'),
     onProgress: listen('engine:progress'),
   },
-  server: { status: call('server:status'), diagnostics: call('server:diagnostics'), unload: call('server:unload'), onEvent: listen('server:event') },
+  server: { status: call('server:status'), diagnostics: call('server:diagnostics'), unload: call('server:unload'), unloadAll: call('models:unload-all'), onEvent: listen('server:event') },
   workspace: { info: call('workspace:info'), preview: call('workspace:preview'), apply: call('workspace:apply'), clear: call('workspace:clear'), onProgress: listen('workspace:progress') },
   health: { check: call('health:check') },
   models: {
@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('studio', {
     updateCustom: call('models:custom-update'),
     disk: call('models:disk'),
     importLora: call('loras:import'), listLoras: call('loras:list'), openLorasFolder: call('loras:open-folder'),
+    cameraLoras: call('loras:camera-list'), downloadCameraLora: call('loras:camera-download'), pauseCameraLora: call('loras:camera-pause'), onCameraLoraProgress: listen('loras:camera-progress'),
     importFiles: call('models:import'), importCancel: call('models:import-cancel'), onImportProgress: listen('models:import-progress'),
     adoptAuto: call('models:adopt-auto'), adoptPreview: call('models:adopt-preview'), adoptApply: call('models:adopt-apply'),
     layoutState: call('models:layout-state'), layoutApply: call('models:layout-apply'), layoutUndo: call('models:layout-undo'), onLayoutProgress: listen('models:layout-progress'),

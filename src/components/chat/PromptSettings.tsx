@@ -72,7 +72,7 @@ export const PromptSettings: React.FC<{ open: boolean; onClose: () => void; setu
               <Button size="sm" onClick={() => void api.sessionsReveal()}>Open folder</Button>
               {settings.chatSessionsPath && <Button size="sm" onClick={() => void patchSettings({ chatSessionsPath: '' })}>Use default</Button>}</div>
           </Field>
-          <Field label="Own llama-server" hint={settings.customLlamaPath || 'Not used. Install the chat engine in Models ▸ Environment, or choose your own build.'}>
+          <Field label="Own llama-server" hint={settings.customLlamaPath || 'Not used. Install the chat engine in Settings ▸ Environment, or choose your own build.'}>
             <div className="flex gap-2"><Button size="sm" onClick={async () => { const r = await api.engineLocate(); if (r.ok) { await setup.refresh(); toast('Using your llama-server.', 'ok'); } else if (r.error) toast(r.error, 'error'); }}>Locate…</Button>
               {settings.customLlamaPath && <Button size="sm" onClick={async () => { await api.engineClearCustom(); await patchSettings({ customLlamaPath: '' }); await setup.refresh(); }}>Stop using it</Button>}</div>
           </Field>

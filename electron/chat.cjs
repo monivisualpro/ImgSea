@@ -53,7 +53,7 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
   /** Loads a chat model. One model in memory at a time: the image engine is stopped first (unless memory mode is "both"). */
   async function load(modelId) {
     const exe = exePath();
-    if (!exe) { const e = new Error('The chat engine is not installed yet. Open Models ▸ Environment and press "Install chat engine", or locate your own llama-server.'); e.code = 'chat-engine-missing'; throw e; }
+    if (!exe) { const e = new Error('The chat engine is not installed yet. Open Settings ▸ Environment and press "Install chat engine", or locate your own llama-server.'); e.code = 'chat-engine-missing'; throw e; }
     const { ready } = await listModels();
     const m = ready.find((x) => x.id === modelId);
     if (!m) { const e = new Error('That chat model is not ready. Download it or locate its file in the Prompt tab.'); e.code = 'chat-model-missing'; throw e; }

@@ -21,7 +21,7 @@ export async function fetchModel(name: string): Promise<Uint8Array> {
   let r: Response;
   try { r = await fetch(`${visionBase()}${name}`, { cache: 'no-store' }); }
   catch (e) { throw new Error(`The model file ${name} could not be opened (${e instanceof Error ? e.message : 'network error'}). It is stored in your models folder under _vision. Press Delete, then download it again in Models ▸ Editor AI helpers.`); }
-  if (!r.ok) throw new Error(`The model file ${name} was not found in your models folder (_vision), HTTP ${r.status}. If you moved the models folder, point Models ▸ Environment back to it; otherwise delete and download it again in Models ▸ Editor AI helpers.`);
+  if (!r.ok) throw new Error(`The model file ${name} was not found in your models folder (_vision), HTTP ${r.status}. If you moved the models folder, point Settings ▸ Environment back to it; otherwise delete and download it again in Models ▸ Editor AI helpers.`);
   return new Uint8Array(await r.arrayBuffer());
 }
 
