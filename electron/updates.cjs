@@ -142,17 +142,27 @@ async function fetchText(url, fetchFn, timeoutMs) {
 async function check({ url, current, platform, arch, includePre = false, fetchFn, timeoutMs = TIMEOUT_MS }) {
   if (url && !isSafeHttps(url)) return { ok: false, code: 'bad-url', error: 'The update address must be a normal https:// web address (no passwords or IP numbers).' };
   const f = fetchFn || engine.fetch;
-  let lastErr = null;
   const list = addresses(url);
-  for (let i = 0; i < list.length; i++) {
-    try {
-      const m = parseManifest(await fetchText(list[i], f, timeoutMs), platform, arch);
-      const wantPre = includePre || isPrerelease(current);
-      const newer = compareVersions(m.version, current) > 0 && (wantPre || !m.prerelease);
-      return { ok: true, source: i === 0 ? 'primary' : 'fallback', current, latest: m.version, tag: m.tag, prerelease: m.prerelease, newer, date: m.releaseDate, notes: m.notes, releasePage: m.releasePage, asset: m.asset };
-    } catch (err) {
-      lastErr = err && err.name === 'AbortError' ? new Error('The update server did not answer in time.') : err;
-    }
+  const wantPre = includePre || isPrerelease(current);
+  // Ask every address and keep the NEWEST version: the Firebase copy is a static file that can lag behind the Worker, which is always live.
+  const got = await Promise.all(list.map(async (u, i) => {
+    try { return { i, m: parseManifest(await fetchText(u, f, timeoutMs), platform, arch) }; }
+    catch (err) { return { i, err: err && err.name === 'AbortError' ? new Error('The update server did not answer in time.') : err }; }
+  }));
+  const good = got.filter((g) => g.m);
+  let lastErr = (got.filter((g) => g.err).pop() || {}).err || null;
+  if (good.length) {
+    // Deterministic choice: highest version wins (never the first responder); a tie keeps the primary address.
+    good.sort((x, y) => compareVersions(y.m.version, x.m.version) || x.i - y.i);
+    const { i, m } = good[0];
+    // Same release from two sources but a different installer hash: do not offer a download, flag it (possible tampering or a bad sync).
+    const same = good.filter((g) => compareVersions(g.m.version, m.version) === 0 && g.m.asset && g.m.asset.sha256);
+    const hashes = new Set(same.map((g) => g.m.asset.sha256));
+    const conflict = hashes.size > 1;
+    const newer = compareVersions(m.version, current) > 0 && (wantPre || !m.prerelease);
+    const asset = conflict ? null : m.asset;
+    return { ok: true, source: i === 0 ? 'primary' : 'fallback', sources: good.length, conflict, current, latest: m.version, tag: m.tag, prerelease: m.prerelease, newer, date: m.releaseDate, notes: m.notes, releasePage: m.releasePage, asset,
+      ...(conflict ? { warning: 'The two update servers disagree about this release (different installer checksums). Download is disabled until they match; use the release page.' } : {}) };
   }
   const msg = lastErr && lastErr.message ? lastErr.message : 'Could not check for updates.';
   return { ok: false, code: /fetch failed|ENOTFOUND|ECONN|network/i.test(msg) ? 'offline' : 'error', error: /fetch failed|ENOTFOUND|ECONN|network/i.test(msg) ? 'Could not reach the update server. Check your internet connection.' : msg };

@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('studio', {
   isDesktop: true,
   app: {
     info: call('app:info'), checkUpdate: call('app:update-check'), autoUpdate: call('app:update-auto'), skipUpdate: call('app:update-skip'),
+    installStart: call('app:update-install-start'), installCancel: call('app:update-install-cancel'), installStatus: call('app:update-install-status'), installNow: call('app:update-install-now'), onInstallProgress: listen('app:update-progress'),
     openExternal: call('app:open-external'),
     reveal: call('app:reveal'),
     selectFolder: call('app:select-folder'),

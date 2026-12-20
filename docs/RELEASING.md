@@ -2,13 +2,13 @@
 
 The package version controls the app version and the version in installer filenames. The build workflow runs when a `v*` tag is pushed.
 
-## First release: v1.0.0
+## First release: v0.0.0
 
 Commit the release changes, then push the tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v0.0.0
+git push origin v0.0.0
 ```
 
 GitHub Actions builds the installers and attaches them to the Release.
@@ -22,7 +22,7 @@ npm version patch
 git push origin HEAD --follow-tags
 ```
 
-`npm version patch` increments the current package version (for example, `1.0.0` to `1.0.1`), updates `package.json` and `package-lock.json`, and creates the matching commit and `v` tag. The push triggers the installer workflow.
+`npm version patch` increments the current package version (for example, `0.0.0` to `0.0.1`), updates `package.json` and `package-lock.json`, and creates the matching commit and `v` tag. The push triggers the installer workflow.
 
 ## Update the website's update manifest
 

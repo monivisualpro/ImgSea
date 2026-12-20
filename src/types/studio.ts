@@ -104,6 +104,7 @@ export interface StudioApi {
   app: {
     info(): Promise<{ version: string; platform: string; arch: string; userData: string; modelsPath: string; outputsPath: string; testedEngine: string }>;
     checkUpdate(): Promise<UpdateCheck>; autoUpdate(): Promise<UpdateCheck | { ok: true; skipped: true }>; skipUpdate(version: string): Promise<{ ok: boolean }>;
+    installStart(): Promise<{ ok: boolean; error?: string; code?: string }>; installCancel(): Promise<{ ok: boolean }>; installStatus(): Promise<UpdateInstallState>; installNow(): Promise<{ ok: boolean; error?: string }>; onInstallProgress(cb: (p: UpdateInstallState) => void): () => void;
     openExternal(url: string): Promise<boolean>; reveal(p: string): Promise<boolean>; selectFolder(): Promise<string | null>;
     selectImages(): Promise<{ name: string; dataUrl: string; params: string | null }[]>; selectModelFile(kind: string): Promise<string | null>;
   };
@@ -207,9 +208,10 @@ export interface HealthReport { level: 'ok' | 'warn' | 'bad'; items: HealthItem[
 export type LinkPart = 'model' | 'diffusion' | 'vae' | 'llm' | 'llm_vision' | 'clip_l' | 'clip_g' | 't5xxl' | 'tokenizer' | 'lora' | 'skip';
 export interface LinkFile { path: string; size: number; url?: string; part: LinkPart }
 export type LinkLookup = { ok: true; source: 'huggingface' | 'github' | 'web'; title: string; page: string; repo?: string; note?: string; files: LinkFile[] } | { ok: false; error: string };
+export interface UpdateInstallState { state: 'idle' | 'downloading' | 'verifying' | 'ready' | 'installing' | 'cancelled' | 'error'; percent?: number; downloaded?: number; total?: number; speed?: number; error?: string; code?: string; verified?: boolean; file?: string }
 export interface UpdateAsset { url: string; fileName: string; sizeBytes: number; arch: string; format: string; sha256: string; checksumStatus: 'verified' | 'manual' | 'unavailable' }
 export type UpdateCheck =
-  | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null }
+  | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; sources?: number; conflict?: boolean; warning?: string; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null }
   | { ok: false; code: string; error: string };
 export interface BuildFromPartsRequest {
   name: string; page?: string; vendor?: string; blurb?: string; edit?: boolean; maxRefs?: number; steps?: number | string; cfg?: number | string; tags?: string[];

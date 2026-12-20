@@ -49,6 +49,24 @@ const base = { current: '1.1.0', platform: 'win32', arch: 'x64' };
       assert(r.ok && r.source === 'fallback' && r.newer, JSON.stringify(r).slice(0, 200));
     }
   });
+  await t('a stale primary (older version) loses to a newer Worker copy', async () => {
+    const stale = resp(manifest({ version: '1.0.0' })), fresh = resp(manifest({ version: '1.9.0' }));
+    const r = await U.check({ ...base, fetchFn: routes({ [U.PRIMARY_URL]: stale, [U.FALLBACK_URL]: fresh }) });
+    assert(r.ok && r.latest === '1.9.0' && r.source === 'fallback' && r.newer, JSON.stringify(r).slice(0, 200));
+    const same = await U.check({ ...base, fetchFn: routes({ [U.PRIMARY_URL]: fresh, [U.FALLBACK_URL]: fresh }) });
+    assert(same.ok && same.source === 'primary', 'a tie keeps the primary');
+  });
+  await t('same version with different installer hashes is flagged and the direct download is withheld', async () => {
+    const a = (h) => resp(manifest({ platforms: { windows: { url: 'https://github.com/x/y/releases/download/v1/a.exe', sha256: h, arch: 'x64' } } }));
+    const r = await U.check({ ...base, platform: 'win32', arch: 'x64', fetchFn: routes({ [U.PRIMARY_URL]: a('a'.repeat(64)), [U.FALLBACK_URL]: a('b'.repeat(64)) }) });
+    assert(r.ok && r.conflict === true && r.asset === null && /disagree/.test(r.warning), JSON.stringify(r).slice(0, 300));
+    const ok2 = await U.check({ ...base, platform: 'win32', arch: 'x64', fetchFn: routes({ [U.PRIMARY_URL]: a('a'.repeat(64)), [U.FALLBACK_URL]: a('a'.repeat(64)) }) });
+    assert(ok2.ok && !ok2.conflict && ok2.asset && ok2.asset.sha256 === 'a'.repeat(64));
+  });
+  await t('a withdrawn software (0.0.0 tombstone) never offers an update', async () => {
+    const r = await U.check({ ...base, fetchFn: routes({ [U.PRIMARY_URL]: resp({ schemaVersion: 1, softwareId: 'imgsea', version: '0.0.0', withdrawn: true }), [U.FALLBACK_URL]: resp({ schemaVersion: 1, softwareId: 'imgsea', version: '0.0.0', withdrawn: true }) }) });
+    assert(r.ok && r.newer === false);
+  });
   await t('an own address replaces the primary, the Worker stays the fallback; the standard one is the default', async () => {
     assert.deepStrictEqual(U.addresses(''), [U.PRIMARY_URL, U.FALLBACK_URL]);
     assert.deepStrictEqual(U.addresses('https://my.example.com/x.json'), ['https://my.example.com/x.json', U.FALLBACK_URL]);

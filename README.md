@@ -30,9 +30,7 @@ Prompts and pictures never leave your computer. Developed by **Moni Visual Pro**
 | [![Models tab](docs/images/models-tab.jpg)](docs/images/models-tab.jpg)<br>**Models**<br>Each model card shows its size, tags and licence (including whether commercial use is allowed) before you download. Filter by Installed, Fits my PC or Commercial OK. Find models you already have, build a model from parts, or add your own. | [![Environment settings](docs/images/settings-environment.jpg)](docs/images/settings-environment.jpg)<br>**Environment**<br>Update check, a read-only Health check of your graphics card and disk space, the image engine (CUDA, Vulkan or CPU) and the chat engine for the Prompt tab. Installing an engine is one small download. |
 
 ### Prompt tab (local chat)
-[![ImgSea Prompt tab: chat, picture cards and the gallery side panel](docs/images/prompt-tab.jpg)](docs/images/prompt-tab.jpg)
 A local chat model (llama.cpp with Qwen or any `.gguf`) writes prompts for your image model, reads pictures you attach, uses bundled per-model prompting skills and your own skills folders, and can draw the result or hand it to Create, Thumbnail Designer or Edit. Use **Plan** to approve each step, or **Agent** to let it run. Type `/` in the message box for attachments, skills and gallery pictures. The gallery panel on the right can be resized and hidden.
-
 
 ### Also included
 - **Batch Prompt:** run many prompts at once and view them as a grid.
@@ -45,12 +43,12 @@ A local chat model (llama.cpp with Qwen or any `.gguf`) writes prompts for your 
 
 Get the newest version from the [**latest release**](https://github.com/monivisualpro/ImgSea/releases/latest). Every release lists its files and a `SHA256SUMS.txt` to verify them.
 
-| System | File (v1.0.0) | Notes |
+| System | File (v0.0.0) | Notes |
 |---|---|---|
-| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.v1.0.0.exe) | Also a portable `.exe` and `.zip` on the release page |
-| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg) | A `.zip` is also on the release page |
-| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg) | A `.zip` is also on the release page |
-| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage) | A `.tar.gz` is also on the release page |
+| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.v0.0.0.exe) | Also a portable `.exe` and `.zip` on the release page |
+| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v0.0.0.dmg) | A `.zip` is also on the release page |
+| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v0.0.0.dmg) | A `.zip` is also on the release page |
+| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v0.0.0.AppImage) | A `.tar.gz` is also on the release page |
 
 > Installers are **not code-signed** yet, so Windows SmartScreen and macOS Gatekeeper will warn the first time. Check the file against `SHA256SUMS.txt` if you want to be sure.
 
@@ -76,7 +74,7 @@ npm run build
 npm run electron:build      # Windows installer, into output/windows
 ./build-all.sh              # macOS or Linux
 ```
-Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux. For the first release, push tag `v1.0.0`; later releases can use `npm version patch` (for example, `v1.0.1`) to update the version, commit and tag together. See [`docs/RELEASING.md`](docs/RELEASING.md) for the short release steps and website manifest update. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
+Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux. For the first release, push tag `v0.0.0`; later releases can use `npm version patch` (for example, `v1.0.1`) to update the version, commit and tag together. See [`docs/RELEASING.md`](docs/RELEASING.md) for the short release steps and website manifest update. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
 
 ## Tests
 ```bash

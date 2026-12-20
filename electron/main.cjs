@@ -13,6 +13,7 @@ const cat = require('./catalog.cjs');
 const store = require('./modelStore.cjs');
 const adopt = require('./adopt.cjs');
 const updates = require('./updates.cjs');
+const { createInstaller } = require('./updateInstaller.cjs');
 const { createChat } = require('./chat.cjs');
 const { Config } = require('./config.cjs');
 const { Gallery, readPngText } = require('./gallery.cjs');
@@ -340,10 +341,25 @@ function registerIpc() {
   /* app */
   handle('app:info', async () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, userData: app.getPath('userData'), modelsPath: modelsRoot(), outputsPath: outputsRoot(), testedEngine: TESTED_TAG }));
   // Update notifier: manual check, throttled background check, "skip this version". Never downloads anything.
+  let lastUpdate = null;                                    // the installer is chosen from THIS result in the main process; the window cannot pass its own address
+  const installer = createInstaller({
+    tempRoot: app.getPath('temp'), downloadFile: (job, ctx) => downloadEngine.downloadFile(job, ctx), sha256File: (f, sig) => downloadEngine.sha256File(f, sig),
+    fsp: fs.promises, spawn: require('child_process').spawn, shell, quit: () => app.quit(), emit: (e) => send('app:update-progress', e),
+  });
+  handle('app:update-install-start', async () => {
+    if (!lastUpdate || !lastUpdate.ok || !lastUpdate.newer || lastUpdate.conflict) return { ok: false, error: 'Check for updates first.' };
+    return installer.start(lastUpdate.asset, lastUpdate.latest);
+  });
+  handle('app:update-install-cancel', () => installer.cancel());
+  handle('app:update-install-status', () => installer.status());
+  handle('app:update-install-now', async () => {
+    if (jobs.gen || jobs.up) return { ok: false, error: 'A picture is being made. Wait until it finishes, then install.' };
+    return installer.install();
+  });
   const runUpdateCheck = async () => {
     const c = config.get();
     const r = await updates.check({ url: c.updateUrl, current: app.getVersion(), platform: process.platform, arch: process.arch, includePre: c.updatePrerelease });
-    if (r.ok) config.patch({ lastUpdateCheckAt: Date.now() });
+    if (r.ok) { config.patch({ lastUpdateCheckAt: Date.now() }); lastUpdate = r; }
     return r.ok ? { ...r, dismissed: r.newer && c.dismissedUpdateVersion === r.latest } : r;
   };
   handle('app:update-check', () => runUpdateCheck());

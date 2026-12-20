@@ -8,6 +8,11 @@ const mk=(path)=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:mk(path
   if(path.endsWith('server.unloadAll')){window.__unloadAll=(window.__unloadAll||0)+1;return Promise.resolve({ok:true});}
   if(path.endsWith('app.info'))return Promise.resolve({version:'1.1.0',platform:'win32',arch:'x64',userData:'',modelsPath:'',outputsPath:'',testedEngine:'x'});
   if(path.endsWith('app.autoUpdate'))return Promise.resolve(window.__auto||{ok:true,skipped:true});
+  if(path.endsWith('app.installStatus'))return Promise.resolve(window.__inst||{state:'idle'});
+  if(path.endsWith('app.installStart')){window.__instStarted=(window.__instStarted||0)+1;return Promise.resolve({ok:true,state:'downloading'});}
+  if(path.endsWith('app.installCancel')){window.__instCancelled=(window.__instCancelled||0)+1;return Promise.resolve({ok:true});}
+  if(path.endsWith('app.installNow')){window.__instNow=(window.__instNow||0)+1;return Promise.resolve({ok:true});}
+  if(path.endsWith('app.onInstallProgress')){window.__instCb=a[0];return ()=>{};}
   if(path.endsWith('app.skipUpdate')){window.__skipped=a[0];return Promise.resolve({ok:true});}
   if(path.endsWith('app.checkUpdate')){window.__updCalls=(window.__updCalls||0)+1;return Promise.resolve(window.__update||{ok:false,code:'no-url',error:'No update address is set yet.'});}
   if(path.endsWith('models.adoptAuto'))return Promise.resolve({ok:true,scanned:0,adopted:[]});

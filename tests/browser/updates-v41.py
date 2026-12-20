@@ -15,7 +15,7 @@ with sync_playwright() as p:
     t=pg.get_by_test_id('update-popover').inner_text()
     ok('the panel shows version, date, notes, file name, size and checksum badge', all(x in t for x in ['v1.4.2','2026-12-01','Faster expand','New model builder','Setup.exe','Checksum verified']) and '40.' in t, t)
     ok('the SHA-256 is shown', SHA in pg.get_by_test_id('update-sha').inner_text())
-    ok('Download Update, View Release Notes and Skip are there', pg.get_by_test_id('update-download').inner_text().strip()=='Download Update' and pg.get_by_test_id('update-page').count()==1 and pg.get_by_test_id('update-skip').count()==1)
+    ok('Download in browser, View Release Notes and Skip are there', pg.get_by_test_id('update-download').inner_text().strip()=='Download in browser' and pg.get_by_test_id('update-page').count()==1 and pg.get_by_test_id('update-skip').count()==1)
     ok('Escape closes the panel', (pg.keyboard.press('Escape') or True) and pg.get_by_test_id('update-popover').count()==0)
     pg.get_by_test_id('update-pill').click(); pg.get_by_test_id('update-skip').click(); pg.wait_for_timeout(300)
     ok('Skip this version removes the pill and tells the app which version', pg.get_by_test_id('update-pill').count()==0 and pg.evaluate('window.__skipped')=='1.4.2', pg.evaluate('window.__skipped'))

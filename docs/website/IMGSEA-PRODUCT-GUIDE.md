@@ -8,7 +8,7 @@ ImgSea is a private desktop app for Windows, macOS and Linux. It draws pictures 
 
 :::download
 text: Windows Installer (.exe)
-url: https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.v1.0.0.exe
+url: https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.v0.0.0.exe
 style: capsule
 color: #2774fc
 textColor: #ffffff
@@ -18,21 +18,21 @@ align: center
 :::
 :::download
 text: macOS Apple Silicon (.dmg)
-url: https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg
+url: https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v0.0.0.dmg
 style: capsule
 color: #2774fc
 icon: download
 :::
 :::download
 text: macOS Intel (.dmg)
-url: https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg
+url: https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v0.0.0.dmg
 style: capsule
 color: #2774fc
 icon: download
 :::
 :::download
 text: Linux AppImage (.AppImage)
-url: https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage
+url: https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v0.0.0.AppImage
 style: capsule
 color: #16a34a
 icon: terminal
