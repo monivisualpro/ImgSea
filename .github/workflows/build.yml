@@ -1,6 +1,6 @@
 name: Build installers (Windows, macOS, Linux)
 
-# Run by hand: GitHub > Actions > "Build installers" > Run workflow.
+# Run by hand: GitHub > Actions > "Build installers" > Run workflow (builds artifacts; does not publish a release).
 # Run by tag:  git tag v1.0.0 && git push origin v1.0.0  (then v1.0.1, v1.0.2, ... for later releases).
 on:
   workflow_dispatch:
@@ -56,7 +56,12 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          Compress-Archive -LiteralPath "output/windows/ImgSea-Local AI Image Studio portable v$version.exe" -DestinationPath "output/windows/ImgSea-Local AI Image Studio portable v$version.zip" -Force
+          $portableExe = "output/windows/ImgSea-Local AI Image Studio portable v$version.exe"
+          Compress-Archive -LiteralPath $portableExe -DestinationPath "output/windows/ImgSea-Local AI Image Studio portable v$version.zip" -Force
+          Remove-Item -LiteralPath $portableExe -Force
+      - name: Keep macOS DMGs only
+        if: matrix.folder == 'macOS'
+        run: find output/macOS -maxdepth 1 -type f -name '*.zip' -delete
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.folder }}
