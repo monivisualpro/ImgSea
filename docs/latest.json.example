@@ -2,51 +2,62 @@
   "schemaVersion": 1,
   "softwareId": "imgsea",
   "name": "ImgSea",
-  "version": "1.0.0",
-  "tag": "v1.0.0",
+  "version": "1.0.1",
+  "tag": "v1.0.1",
   "prerelease": false,
-  "releaseDate": "2026-12-18T16:11:43Z",
-  "notes": "ImgSea v1.0.0",
-  "releasePage": "https://github.com/monivisualpro/ImgSea/releases/tag/v1.0.0",
+  "releaseDate": "2026-12-20T09:45:06Z",
+  "notes": "ImgSea v1.0.1",
+  "releasePage": "https://github.com/monivisualpro/ImgSea/releases/tag/v1.0.1",
+  "assets": [
+    { "platform": "Windows", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.v1.0.1.exe", "fileName": "ImgSea-Local.AI.Image.Studio.v1.0.1.exe", "sizeBytes": 160359135, "arch": "x64", "format": "installer", "sha256": "8c87b980e0b71d995f51e8e849af71e2892f7f3c19d479e2b2c7f674b05b8c08", "checksumStatus": "verified" },
+    { "platform": "Windows", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.portable.v1.0.1.zip", "fileName": "ImgSea-Local.AI.Image.Studio.portable.v1.0.1.zip", "sizeBytes": 160104375, "arch": "x64", "format": "portable-zip", "sha256": "a13092a7f28952af778a4410581205afae744931966a688003d4efc1f7d4fd3c", "checksumStatus": "verified" },
+    { "platform": "macOS", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.1.dmg", "fileName": "ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.1.dmg", "sizeBytes": 186754295, "arch": "arm64", "format": "dmg", "sha256": "af01c0ec9f03e36ffc181cdfc31beca88874ab697450e98ddb56048fa840202d", "checksumStatus": "verified" },
+    { "platform": "macOS", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.1.dmg", "fileName": "ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.1.dmg", "sizeBytes": 190580731, "arch": "x64", "format": "dmg", "sha256": "a86b6f0eabb9daecfd4dfdd4a905ccbcb6b488ed07f6a115caef94f293371df1", "checksumStatus": "verified" },
+    { "platform": "Linux", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.1.AppImage", "fileName": "ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.1.AppImage", "sizeBytes": 184353667, "arch": "x64", "format": "AppImage", "sha256": "9006ea68000287bc057f72267dc0ab6b150e2efd9f37e020f16bda527bee9363", "checksumStatus": "verified" },
+    { "platform": "Linux", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.Linux-x64.v1.0.1.tar.gz", "fileName": "ImgSea-Local.AI.Image.Studio.Linux-x64.v1.0.1.tar.gz", "sizeBytes": 175996975, "arch": "x64", "format": "tar.gz", "sha256": "4c500d56f34212c5dbd4ef1aaa0f9c968fe04c6b8cecb3bdfaa8c65d33a2cf58", "checksumStatus": "verified" },
+    { "platform": "Checksums", "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/SHA256SUMS.txt", "fileName": "SHA256SUMS.txt", "sizeBytes": 698, "arch": "unknown", "format": "text", "sha256": "2385529bbb2c93d94efd8057754e16ee4c09a3c2a9bae3480e0c4f67bca8abb6", "checksumStatus": "verified" },
+    { "platform": "Source code", "url": "https://github.com/monivisualpro/ImgSea/archive/refs/tags/v1.0.1.zip", "fileName": "ImgSea-1.0.1.zip", "arch": "unknown", "format": "source-zip", "sha256": "", "checksumStatus": "unavailable" },
+    { "platform": "Source code", "url": "https://github.com/monivisualpro/ImgSea/archive/refs/tags/v1.0.1.tar.gz", "fileName": "ImgSea-1.0.1.tar.gz", "arch": "unknown", "format": "source-tar.gz", "sha256": "", "checksumStatus": "unavailable" }
+  ],
   "platforms": {
     "windows": {
-      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.v1.0.0.exe",
-      "fileName": "ImgSea-Local.AI.Image.Studio.v1.0.0.exe",
-      "sizeBytes": 160356834,
+      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.v1.0.1.exe",
+      "fileName": "ImgSea-Local.AI.Image.Studio.v1.0.1.exe",
+      "sizeBytes": 160359135,
       "arch": "x64",
       "format": "installer",
-      "sha256": "2a2f74d9c8f1b4af444238b5892ab2ca13eadab3265627c2c828980a2893b6d8",
+      "sha256": "8c87b980e0b71d995f51e8e849af71e2892f7f3c19d479e2b2c7f674b05b8c08",
       "checksumStatus": "verified"
     },
     "macos": {
       "variants": {
         "arm64": {
-          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg",
-          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg",
-          "sizeBytes": 186746295,
+          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.1.dmg",
+          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.1.dmg",
+          "sizeBytes": 186754295,
           "arch": "arm64",
           "format": "dmg",
-          "sha256": "08c573ab53c3110ad0469885b0c8d625c57597918d029706f1ad0062c52048a4",
+          "sha256": "af01c0ec9f03e36ffc181cdfc31beca88874ab697450e98ddb56048fa840202d",
           "checksumStatus": "verified"
         },
         "x64": {
-          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg",
-          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg",
-          "sizeBytes": 190559838,
+          "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.1.dmg",
+          "fileName": "ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.1.dmg",
+          "sizeBytes": 190580731,
           "arch": "x64",
           "format": "dmg",
-          "sha256": "bde0e45ac835701103df13747adb8373b672b98a4ff039f1b088f23df535e993",
+          "sha256": "a86b6f0eabb9daecfd4dfdd4a905ccbcb6b488ed07f6a115caef94f293371df1",
           "checksumStatus": "verified"
         }
       }
     },
     "linux": {
-      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage",
-      "fileName": "ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage",
-      "sizeBytes": 184361476,
+      "url": "https://github.com/monivisualpro/ImgSea/releases/download/v1.0.1/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.1.AppImage",
+      "fileName": "ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.1.AppImage",
+      "sizeBytes": 184353667,
       "arch": "x64",
       "format": "AppImage",
-      "sha256": "05a75a43e29ef6175a2196a841310bdeec40f5d15f45b15654f72c9bf71f358e",
+      "sha256": "9006ea68000287bc057f72267dc0ab6b150e2efd9f37e020f16bda527bee9363",
       "checksumStatus": "verified"
     }
   }
