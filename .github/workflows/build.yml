@@ -4,6 +4,11 @@ name: Build installers (Windows, macOS, Linux)
 # Run by tag:  git tag v1.0.0 && git push origin v1.0.0  (then v1.0.1, v1.0.2, ... for later releases).
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing v* tag to publish after a manual build"
+        required: false
+        type: string
   push:
     tags: ['v*']
 
@@ -51,6 +56,36 @@ jobs:
         env:
           # No code-signing certificate is configured: Windows shows SmartScreen and macOS Gatekeeper warnings.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Normalize artifact names
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, readdirSync, renameSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const folder = '${{ matrix.folder }}';
+          const output = join('output', folder);
+          const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+          const renameOne = (matches, target) => {
+            if (matches.length !== 1) {
+              throw new Error(`Expected one artifact for ${target}, found: ${matches.join(', ')}`);
+            }
+            if (matches[0] !== target) renameSync(join(output, matches[0]), join(output, target));
+          };
+          const files = readdirSync(output);
+
+          if (folder === 'windows') {
+            renameOne(files.filter(name => name.endsWith('.exe')), `ImgSea-Windows-x64-Setup-v${version}.exe`);
+            renameOne(files.filter(name => name.endsWith('.zip')), `ImgSea-Windows-x64-Portable-v${version}.zip`);
+          } else if (folder === 'macOS') {
+            for (const arch of ['arm64', 'x64']) {
+              const name = `ImgSea-macOS-${arch}-v${version}.dmg`;
+              if (!files.includes(name)) throw new Error(`Missing expected artifact: ${name}`);
+            }
+          } else if (folder === 'linux') {
+            renameOne(files.filter(name => name.endsWith('.AppImage')), `ImgSea-Linux-x86_64-v${version}.AppImage`);
+          }
+          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.folder }}
@@ -63,9 +98,9 @@ jobs:
             output/${{ matrix.folder }}/*.AppImage
             output/${{ matrix.folder }}/*.tar.gz
 
-  # Only for tag pushes: gather the three installers into one GitHub Release.
+  # Gather the installers into a release for tag pushes or an explicitly targeted manual run.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -79,5 +114,6 @@ jobs:
       - run: cd release && sha256sum * > SHA256SUMS.txt && ls -la
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: release/*
           generate_release_notes: true
