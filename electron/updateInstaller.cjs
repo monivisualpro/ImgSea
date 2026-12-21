@@ -9,7 +9,9 @@
  *  - the file name is reduced to a safe name and must have the extension that fits this operating system;
  *  - the file goes to the system temp folder (never the install folder) and is re-hashed right before it is started;
  *  - nothing from latest.json is ever executed as a command: only the downloaded, verified installer file is started;
- *  - one download at a time; cancel stops it; a partial file is resumed or removed.
+ *  - one download at a time; cancel stops it (and stops automatic retries); a partial file is resumed or removed;
+ *  - automatic downloads retry after a network failure with growing waits (5 s, 20 s, 1 min, 3 min), then give up quietly;
+ *  - a complete file that already matches the checksum (for example from an earlier run) is reused, not downloaded again.
  */
 const path = require('path');
 
@@ -34,14 +36,24 @@ function checkAsset(asset, platform) {
   return { ok: true, url: u.toString(), fileName: base, sha256: String(asset.sha256).toLowerCase(), size: Number(asset.sizeBytes) > 0 ? Number(asset.sizeBytes) : 0 };
 }
 
+/** The rules for a quiet background download. Pure, so they are tested on their own. */
+function shouldAutoDownload(r, cfg, dismissed) {
+  if (!cfg || cfg.autoDownloadUpdates === false) return false;                 // setting OFF: only the manual Download button
+  if (!r || !r.ok || !r.newer || dismissed) return false;                       // nothing newer / "Skip this version"
+  if (r.conflict) return false;                                                 // the two servers disagree about the installer
+  if (!r.asset || !SHA.test(String(r.asset.sha256 || ''))) return false;        // no published SHA-256
+  return true;
+}
+
 function createInstaller(deps) {
-  const { tempRoot, platform = process.platform, downloadFile, sha256File, fsp, spawn, shell, quit, emit = () => {}, env = process.env } = deps;
+  const { tempRoot, platform = process.platform, downloadFile, sha256File, fsp, spawn, shell, quit, emit = () => {}, env = process.env, retryDelays = [5000, 20000, 60000, 180000], sleep = (ms, sig) => new Promise((res) => { const t = setTimeout(res, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(t); res(); }, { once: true }); }) } = deps;
   let st = { state: 'idle' };
   let ctrl = null;
+  const cancelledVersions = new Set();   // versions the person cancelled: automatic downloads do not restart them in this session
   const set = (patch) => { st = { ...st, ...patch }; emit({ ...st }); };
 
-  async function start(asset, version) {
-    if (st.state === 'downloading' || st.state === 'verifying') return { ok: true, ...st };   // no duplicate downloads
+  async function start(asset, version, opts = {}) {
+    if (['downloading', 'verifying', 'retrying'].includes(st.state)) return { ok: true, ...st };   // no duplicate downloads
     const v = String(version || '').replace(/[^\w.\-]/g, '_').slice(0, 40);
     const c = checkAsset(asset, platform);
     if (!c.ok || !v) { st = { state: 'error', error: c.ok ? 'No version given.' : c.error, code: c.code }; emit({ ...st }); return { ok: false, error: st.error, code: st.code }; }
@@ -49,19 +61,36 @@ function createInstaller(deps) {
     const dest = path.join(dir, c.fileName);
     await fsp.mkdir(dir, { recursive: true });
     ctrl = new AbortController();
-    st = { state: 'downloading', percent: 0, downloaded: 0, total: c.size, speed: 0, file: dest, version: v };
+    if (opts.auto && cancelledVersions.has(v)) return { ok: false, error: 'You cancelled this download.', code: 'cancelled' };
+    st = { state: 'downloading', percent: 0, downloaded: 0, total: c.size, speed: 0, file: dest, version: v, auto: Boolean(opts.auto) };
     emit({ ...st });
     let last = Date.now(), lastBytes = 0, got = 0;
     (async () => {
       try {
-        await downloadFile({ url: c.url, dest, size: c.size || undefined, sha256: c.sha256, name: c.fileName }, {
-          signal: ctrl.signal,
-          onProgress: (p) => { if (p && p.total) st.total = p.total; },
-          onBytes: (n) => {
-            got += n; const now = Date.now();
-            if (now - last >= 250) { const speed = ((got - lastBytes) * 1000) / (now - last); last = now; lastBytes = got; set({ downloaded: got, speed, percent: st.total ? Math.min(99, Math.round((got / st.total) * 100)) : 0 }); }
-          },
-        });
+        // a finished, matching file from an earlier run is reused
+        let have = false;
+        try { have = (await sha256File(dest, ctrl.signal)).toLowerCase() === c.sha256; } catch { have = false; }
+        for (let attempt = 0; !have; attempt++) {
+          try {
+            await downloadFile({ url: c.url, dest, size: c.size || undefined, sha256: c.sha256, name: c.fileName }, {
+              signal: ctrl.signal,
+              onProgress: (p) => { if (p && p.total) st.total = p.total; },
+              onBytes: (n) => {
+                got += n; const now = Date.now();
+                if (now - last >= 250) { const speed = ((got - lastBytes) * 1000) / (now - last); last = now; lastBytes = got; set({ downloaded: got, speed, percent: st.total ? Math.min(99, Math.round((got / st.total) * 100)) : 0 }); }
+              },
+            });
+            break;
+          } catch (err) {
+            if (ctrl.signal.aborted) throw err;
+            const wait = retryDelays[attempt];
+            if (!opts.auto || wait === undefined || /checksum|mismatch/i.test(String(err && err.message))) throw err;     // only automatic downloads retry
+            set({ state: 'retrying', error: '', retryIn: Math.round(wait / 1000), attempt: attempt + 1 });
+            await sleep(wait, ctrl.signal);
+            if (ctrl.signal.aborted) throw err;
+            set({ state: 'downloading', retryIn: 0 });
+          }
+        }
         set({ state: 'verifying', percent: 100 });
         const actual = await sha256File(dest, ctrl.signal);
         if (String(actual).toLowerCase() !== c.sha256) {
@@ -77,7 +106,7 @@ function createInstaller(deps) {
     })();
     return { ok: true, state: 'downloading' };
   }
-  function cancel() { if (ctrl && (st.state === 'downloading' || st.state === 'verifying')) { ctrl.abort(); return { ok: true }; } return { ok: false }; }
+  function cancel() { if (ctrl && ['downloading', 'verifying', 'retrying'].includes(st.state)) { if (st.version) cancelledVersions.add(st.version); ctrl.abort(); return { ok: true }; } return { ok: false }; }
 
   /** Starts the installer for this operating system, then quits the app. Only from the "ready" state, after hashing the file again. */
   async function install() {
@@ -101,7 +130,7 @@ function createInstaller(deps) {
     setTimeout(() => quit(), 300);                                                                       // graceful quit: the app's normal close handlers run (autosave, stop engines)
     return { ok: true };
   }
-  return { start, cancel, install, status: () => ({ ...st }), reset: () => { if (!['downloading', 'verifying'].includes(st.state)) st = { state: 'idle' }; } };
+  return { start, cancel, install, status: () => ({ ...st }), reset: () => { if (!['downloading', 'verifying', 'retrying'].includes(st.state)) st = { state: 'idle' }; } };
 }
 
-module.exports = { createInstaller, checkAsset, ALLOWED_HOSTS };
+module.exports = { createInstaller, checkAsset, shouldAutoDownload, ALLOWED_HOSTS };

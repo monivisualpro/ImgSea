@@ -41,6 +41,7 @@ const UpdatesSection: React.FC = () => {
       <div className="space-y-3 text-xs text-dim">
         <div>You have version <b className="text-ink" data-testid="update-current">{ver || '…'}</b>.</div>
         <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-onstart" checked={settings?.updateOnStart !== false} onChange={e => void patchSettings({ updateOnStart: e.target.checked })} />Check quietly when the app starts (at most every 12 hours; nothing happens when offline)</label>
+        <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-auto" checked={settings?.autoDownloadUpdates !== false} onChange={e => void patchSettings({ autoDownloadUpdates: e.target.checked })} />Download updates automatically (only when the update has a published checksum; nothing is installed until you click Install and restart)</label>
         <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="accent-accent" data-testid="update-pre" checked={Boolean(settings?.updatePrerelease)} onChange={e => void patchSettings({ updatePrerelease: e.target.checked })} />Also tell me about pre-release versions</label>
         <Button size="sm" variant="primary" data-testid="update-check" disabled={busy} onClick={() => void check()}>{busy ? 'Checking…' : 'Check for updates'}</Button>
         {res && !res.ok && <div role="alert" className="text-[#FF8A8A]" data-testid="update-error">{res.error}</div>}

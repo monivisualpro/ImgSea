@@ -13,7 +13,7 @@ git push origin v0.0.0
 
 GitHub Actions builds the installers and attaches them to the Release.
 
-## Next patch release: v1.0.1, v1.0.2, ...
+## Next patch release: v0.0.1, v0.0.2, ...
 
 Start from a clean working tree and run:
 
@@ -23,8 +23,6 @@ git push origin HEAD --follow-tags
 ```
 
 `npm version patch` increments the current package version (for example, `0.0.0` to `0.0.1`), updates `package.json` and `package-lock.json`, and creates the matching commit and `v` tag. The push triggers the installer workflow.
-
-The tag-triggered workflow builds three platform jobs and publishes one GitHub Release containing six main downloads: the Windows installer and portable ZIP, macOS DMGs for arm64 and x64, and the Linux AppImage and tar.gz. It also uploads `SHA256SUMS.txt`. The portable Windows executable is used to create the ZIP, then removed from the upload set; macOS ZIPs are likewise excluded. A manual workflow run only builds temporary Actions artifacts; it does not publish a Release. Those artifacts expire after 30 days.
 
 ## Update the website's update manifest
 

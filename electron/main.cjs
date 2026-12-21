@@ -13,7 +13,7 @@ const cat = require('./catalog.cjs');
 const store = require('./modelStore.cjs');
 const adopt = require('./adopt.cjs');
 const updates = require('./updates.cjs');
-const { createInstaller } = require('./updateInstaller.cjs');
+const { createInstaller, shouldAutoDownload } = require('./updateInstaller.cjs');
 const { createChat } = require('./chat.cjs');
 const { Config } = require('./config.cjs');
 const { Gallery, readPngText } = require('./gallery.cjs');
@@ -360,8 +360,15 @@ function registerIpc() {
     const c = config.get();
     const r = await updates.check({ url: c.updateUrl, current: app.getVersion(), platform: process.platform, arch: process.arch, includePre: c.updatePrerelease });
     if (r.ok) { config.patch({ lastUpdateCheckAt: Date.now() }); lastUpdate = r; }
-    return r.ok ? { ...r, dismissed: r.newer && c.dismissedUpdateVersion === r.latest } : r;
+    const dismissed = r.ok && r.newer && c.dismissedUpdateVersion === r.latest;
+    if (r.ok) maybeAutoDownload(r, c, dismissed);
+    return r.ok ? { ...r, dismissed } : r;
   };
+  /** Quiet background download of an approved newer update. Never installs and never closes the app. */
+  function maybeAutoDownload(r, c, dismissed) {
+    if (!shouldAutoDownload(r, c, dismissed)) return;
+    void installer.start(r.asset, r.latest, { auto: true }).catch(() => {});
+  }
   handle('app:update-check', () => runUpdateCheck());
   handle('app:update-auto', async () => {
     const c = config.get();

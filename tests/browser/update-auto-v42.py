@@ -1,0 +1,45 @@
+"""Automatic update download: the setting (default ON) and the in-app "Update ready" card (Install and restart / Later). Needs the dev server on :4174."""
+import os
+res=[]
+def ok(n,c,x=''): res.append((n,bool(c),x)); print('PASS' if c else 'FAIL',n,'' if c else x)
+def report(): raise SystemExit(0 if all(c for _,c,_ in res) else 1)
+from playwright.sync_api import sync_playwright
+MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','a11y','mock.js')).read()
+errs=[]
+def page(b,inst=None):
+    pg=b.new_page(viewport={'width':1400,'height':1000}); pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script(MOCK)
+    if inst: pg.add_init_script("window.__inst="+inst+";")
+    pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2200); return pg
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    pg=page(b)
+    pg.get_by_role('tab',name='Settings',exact=True).click(); pg.get_by_role('tab',name='Environment',exact=True).click(); pg.wait_for_timeout(1200)
+    box=pg.get_by_test_id('update-auto')
+    ok('"Download updates automatically" is there and ON by default', box.count()==1 and box.is_checked())
+    box.uncheck(); pg.wait_for_timeout(300)
+    ok('turning it off is saved', pg.evaluate('window.__settings.autoDownloadUpdates')==False)
+    box.check(); pg.wait_for_timeout(300)
+    ok('and on again', pg.evaluate('window.__settings.autoDownloadUpdates')==True)
+    ok('no ready card while nothing is downloaded', pg.get_by_test_id('update-ready-card').count()==0)
+    pg.close()
+    pg=page(b,"{state:'downloading',percent:30,auto:true,version:'1.4.2'}")
+    ok('no card while the quiet download is still running', pg.get_by_test_id('update-ready-card').count()==0)
+    pg.close()
+    pg=page(b,"{state:'ready',verified:false,version:'1.4.2'}")
+    ok('no card unless the checksum was verified', pg.get_by_test_id('update-ready-card').count()==0)
+    pg.close()
+    pg=page(b,"{state:'ready',verified:true,percent:100,auto:true,version:'1.4.2'}")
+    card=pg.get_by_test_id('update-ready-card')
+    ok('verified download shows the Update notification with both buttons', card.count()==1 and 'v1.4.2' in card.inner_text() and pg.get_by_test_id('update-ready-install').is_enabled() and pg.get_by_test_id('update-ready-later').is_enabled())
+    pg.wait_for_timeout(800)
+    ok('nothing is installed by itself', (pg.evaluate('window.__instNow')or 0)==0)
+    pg.get_by_test_id('update-ready-later').click(); pg.wait_for_timeout(200)
+    ok('Later hides the card and still installs nothing', pg.get_by_test_id('update-ready-card').count()==0 and (pg.evaluate('window.__instNow')or 0)==0)
+    pg.close()
+    pg=page(b,"{state:'ready',verified:true,percent:100,auto:true,version:'1.4.2'}")
+    pg.get_by_test_id('update-ready-install').click(); pg.wait_for_timeout(200)
+    ok('Install and restart asks the app, only on the click', pg.evaluate('window.__instNow')==1)
+    b.close()
+ok('no page errors', not [x for x in errs if 'Maximum update' not in x], errs[:2])
+report()

@@ -67,7 +67,7 @@ export interface EngineStatus {
 export interface AppSettings {
   workspacePath?: string; modelsPath: string; outputsPath: string; downloadLimitBps: number; memoryMode: 'auto' | 'low' | 'high';
   idleMinutes: number; engineChannel: 'tested' | 'latest'; customServerPath: string; customModels: unknown[];
-  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; dismissedUpdateVersion?: string;
+  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; autoDownloadUpdates?: boolean; dismissedUpdateVersion?: string;
   chatModels: { id: string; name: string; file: string; mmproj: string }[]; skillsFolders: string[]; hiddenSkills: string[]; chatSessionsPath: string; chatAutoGenerate: 'ask' | 'auto'; chatMemory: 'one' | 'both';
   chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
 }
@@ -208,7 +208,7 @@ export interface HealthReport { level: 'ok' | 'warn' | 'bad'; items: HealthItem[
 export type LinkPart = 'model' | 'diffusion' | 'vae' | 'llm' | 'llm_vision' | 'clip_l' | 'clip_g' | 't5xxl' | 'tokenizer' | 'lora' | 'skip';
 export interface LinkFile { path: string; size: number; url?: string; part: LinkPart }
 export type LinkLookup = { ok: true; source: 'huggingface' | 'github' | 'web'; title: string; page: string; repo?: string; note?: string; files: LinkFile[] } | { ok: false; error: string };
-export interface UpdateInstallState { state: 'idle' | 'downloading' | 'verifying' | 'ready' | 'installing' | 'cancelled' | 'error'; percent?: number; downloaded?: number; total?: number; speed?: number; error?: string; code?: string; verified?: boolean; file?: string }
+export interface UpdateInstallState { state: 'idle' | 'downloading' | 'retrying' | 'verifying' | 'ready' | 'installing' | 'cancelled' | 'error'; auto?: boolean; version?: string; retryIn?: number; attempt?: number; percent?: number; downloaded?: number; total?: number; speed?: number; error?: string; code?: string; verified?: boolean; file?: string }
 export interface UpdateAsset { url: string; fileName: string; sizeBytes: number; arch: string; format: string; sha256: string; checksumStatus: 'verified' | 'manual' | 'unavailable' }
 export type UpdateCheck =
   | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; sources?: number; conflict?: boolean; warning?: string; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null }

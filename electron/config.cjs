@@ -19,6 +19,7 @@ const DEFAULTS = {
   acknowledgedNotice: false,
   updateUrl: '',             // address of the owner's latest.json (https); empty = "Check for updates" asks for it
   updateOnStart: true,       // look for updates in the background when the app starts (at most every 12 hours; silent when offline)
+  autoDownloadUpdates: true, // download a newer approved update quietly in the background (only with a published checksum); installing always needs a click
   updatePrerelease: false,   // also announce pre-release versions
   lastUpdateCheckAt: 0,      // time of the last check (ms since 1970), for the 12-hour limit
   dismissedUpdateVersion: '',// "Skip this version": the banner stays away for this version
@@ -82,6 +83,7 @@ class Config {
     if (Array.isArray(p.chatModels)) d.chatModels = p.chatModels.filter((m) => m && typeof m.id === 'string' && typeof m.file === 'string').map((m) => ({ id: m.id, name: String(m.name || m.id).slice(0, 120), file: m.file, mmproj: typeof m.mmproj === 'string' ? m.mmproj : '' })).slice(0, 50);
     if (typeof p.updateOnStart === 'boolean') d.updateOnStart = p.updateOnStart;
     if (typeof p.updatePrerelease === 'boolean') d.updatePrerelease = p.updatePrerelease;
+    if (typeof p.autoDownloadUpdates === 'boolean') d.autoDownloadUpdates = p.autoDownloadUpdates;
     if (Number.isFinite(p.lastUpdateCheckAt)) d.lastUpdateCheckAt = Math.max(0, Math.round(p.lastUpdateCheckAt));
     if (typeof p.dismissedUpdateVersion === 'string') d.dismissedUpdateVersion = p.dismissedUpdateVersion.slice(0, 40);
     if (typeof p.acknowledgedNotice === 'boolean') d.acknowledgedNotice = p.acknowledgedNotice;

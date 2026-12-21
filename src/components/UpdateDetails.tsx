@@ -23,7 +23,7 @@ const InAppInstall: React.FC<{ info: Newer }> = ({ info }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);   // once: the bridge object is not guaranteed to keep its identity between renders
   if (!api?.installStart || !info.asset || info.conflict || info.asset.checksumStatus === 'unavailable' || !info.asset.sha256) return null;
-  const busy = st.state === 'downloading' || st.state === 'verifying';
+  const busy = st.state === 'downloading' || st.state === 'verifying' || st.state === 'retrying';
   return (
     <div className="space-y-1.5 rounded-[10px] border border-line/60 bg-inset/40 p-2" data-testid="update-inapp">
       {st.state === 'ready' || st.state === 'installing' ? (
@@ -43,7 +43,7 @@ const InAppInstall: React.FC<{ info: Newer }> = ({ info }) => {
       {busy && (
         <div data-testid="update-inapp-progress" role="status">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-inset"><div className="h-full bg-accent" style={{ width: `${st.percent ?? 0}%` }} /></div>
-          <div className="mt-1">{st.state === 'verifying' ? 'Checking the checksum…' : `${st.percent ?? 0}% · ${formatBytes(st.downloaded ?? 0)}${st.total ? ` of ${formatBytes(st.total)}` : ''}${st.speed ? ` · ${formatBytes(st.speed)}/s` : ''}`}</div>
+          <div className="mt-1">{st.state === 'retrying' ? `The connection dropped. Trying again in ${st.retryIn ?? 0} s (attempt ${st.attempt ?? 1}).` : st.state === 'verifying' ? 'Checking the checksum…' : `${st.percent ?? 0}% · ${formatBytes(st.downloaded ?? 0)}${st.total ? ` of ${formatBytes(st.total)}` : ''}${st.speed ? ` · ${formatBytes(st.speed)}/s` : ''}`}</div>
         </div>
       )}
       {(err || st.state === 'error') && <div className="text-[#FF7B7B]" role="alert" data-testid="update-inapp-error">{err || st.error}</div>}

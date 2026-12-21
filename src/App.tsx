@@ -1,3 +1,4 @@
+import { UpdateReadyCard } from './components/UpdateReadyCard';
 import React, { useEffect, useState } from 'react';
 import { PageActiveProvider, PageErrorBoundary } from './state/PageActive';
 import { StudioProvider, useStudio } from './state/StudioContext';
@@ -53,6 +54,7 @@ const Shell: React.FC = () => {
         {page === 'about' && <PageErrorBoundary name="About"><AboutPage /></PageErrorBoundary>}
       </main>
       <Toasts />
+      <UpdateReadyCard />
       <Modal open={Boolean(showNotice)} onClose={() => void patchSettings({ acknowledgedNotice: true })} title="Welcome to ImgSea | Local AI Image Studio">
         <div className="space-y-3 text-xs text-dim leading-relaxed">
           <p>Everything runs <b className="text-ink">on your computer</b>. Your prompts and images never leave it. The only downloads are the engine and the models you choose.</p>
