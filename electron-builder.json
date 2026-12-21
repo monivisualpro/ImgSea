@@ -41,14 +41,14 @@
         ]
       },
       {
-        "target": "portable",
+        "target": "zip",
         "arch": [
           "x64"
         ]
       }
     ],
     "icon": "public/icon.png",
-    "artifactName": "ImgSea-Local AI Image Studio v${version}.${ext}"
+    "artifactName": "ImgSea-Windows-${arch}-${version}.${ext}"
   },
   "mac": {
     "target": [
@@ -58,18 +58,11 @@
           "arm64",
           "x64"
         ]
-      },
-      {
-        "target": "zip",
-        "arch": [
-          "arm64",
-          "x64"
-        ]
       }
     ],
     "category": "public.app-category.graphics-design",
     "icon": "public/icon.png",
-    "artifactName": "ImgSea-Local AI Image Studio macOS-${arch} v${version}.${ext}"
+    "artifactName": "ImgSea-macOS-${arch}-v${version}.${ext}"
   },
   "linux": {
     "target": [
@@ -88,7 +81,7 @@
     ],
     "category": "Graphics",
     "icon": "public/icon.png",
-    "artifactName": "ImgSea-Local AI Image Studio Linux-${arch} v${version}.${ext}",
+    "artifactName": "ImgSea-Linux-${arch}-v${version}.${ext}",
     "maintainer": "Moni Visual Pro",
     "synopsis": "Local AI image studio"
   },
@@ -97,15 +90,16 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "ImgSea"
+    "shortcutName": "ImgSea",
+    "artifactName": "ImgSea-Windows-${arch}-Setup-v${version}.${ext}"
   },
-  "artifactName": "ImgSea-Local AI Image Studio-${os}-${arch} v${version}.${ext}",
-  "portable": {
-    "artifactName": "ImgSea-Local AI Image Studio portable v${version}.${ext}"
-  },
+  "artifactName": "ImgSea-${os}-${arch}-v${version}.${ext}",
   "publish": null,
   "asarUnpack": [
     "node_modules/tesseract.js-core/**/*",
     "node_modules/@tesseract.js-data/**/*"
-  ]
+  ],
+  "zip": {
+    "artifactName": "ImgSea-Windows-${arch}-Portable-v${version}.${ext}"
+  }
 }

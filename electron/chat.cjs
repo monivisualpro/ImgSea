@@ -1,4 +1,5 @@
 'use strict';
+const resources = require('./resources.cjs');
 /**
  * Prompt tab controller (main process): chat engine, chat models, one-model-at-a-time memory, streaming, sessions, skills.
  * No electron import: everything it needs is passed in, so it can be tested.
@@ -62,7 +63,15 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
       if (imageServer.info().busy) throw new Error('An image is being drawn right now. Wait for it to finish, then ask again.');
       await imageServer.stop('chat');
     }
-    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, ctx: cfg.chatCtx, gpuLayers: cfg.chatGpuLayers, threads: cfg.threads });
+    // VRAM limit: put only as many layers on the GPU as fit in the budget; the rest runs on the CPU
+    let layers = cfg.chatGpuLayers;
+    if (cfg.vramLimitGB > 0) {
+      try {
+        const gpus = (await require('./hardware.cjs').detect()).gpus || []; const vramMB = Math.max(0, ...gpus.map((g) => g.vramMB || 0));
+        layers = resources.chatGpuLayers(cfg.chatGpuLayers, cfg.vramLimitGB, vramMB, fs.statSync(m.file).size, resources.ggufBlockCount(m.file), cfg.chatCtx);
+      } catch { /* keep the configured number */ }
+    }
+    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, ctx: cfg.chatCtx, gpuLayers: layers, threads: cfg.threads });
     return llama.info();
   }
 

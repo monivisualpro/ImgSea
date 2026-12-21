@@ -16,6 +16,7 @@ const DEFAULTS = {
   customModels: [],
   lastModelId: '',
   threads: 0,
+  vramLimitGB: 0,           // most GPU memory ImgSea may plan for (0 = no limit): bigger models start in low-memory mode, the chat model puts fewer layers on the GPU
   acknowledgedNotice: false,
   updateUrl: '',             // address of the owner's latest.json (https); empty = "Check for updates" asks for it
   updateOnStart: true,       // look for updates in the background when the app starts (at most every 12 hours; silent when offline)
@@ -73,6 +74,7 @@ class Config {
     for (const [k, lo, hi] of [['chatCtx', 1024, 131072], ['chatMaxTokens', 64, 16384], ['chatGpuLayers', 0, 999]]) {
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, Math.round(p[k])));
     }
+    if (typeof p.vramLimitGB === 'number' && Number.isFinite(p.vramLimitGB)) d.vramLimitGB = Math.max(0, Math.min(1024, Math.round(p.vramLimitGB * 2) / 2));
     for (const [k, lo, hi] of [['chatTemp', 0, 2], ['chatTopP', 0.05, 1]]) {
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, p[k]));
     }

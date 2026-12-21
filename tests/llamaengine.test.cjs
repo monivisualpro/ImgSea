@@ -24,6 +24,15 @@ const assets = names.map((name) => ({ name, url: 'http://127.0.0.1:1/' + name })
   assert.ok(notes.some((n) => /not in this release/.test(n)), 'missing CUDA builds are skipped, not fatal');
   assert.strictEqual(r.ok, false);   // the fake download address is unreachable
   assert.strictEqual(m.status({ platform: 'win32', arch: 'x64', gpus: [] }).root, path.join(root, 'chat-engine'));
+  // manual download links: newest release, direct URLs, cudart as the extra file, and a graceful offline answer
+  const ml = new LlamaEngineManager({ root: path.join(root, 'x'), resolve: async () => ({ tag: 'b8067', assets }) });
+  const L = await ml.links({ platform: 'win32', arch: 'x64', gpus: [{ vendor: 'nvidia' }] });
+  assert.ok(L.ok && L.tag === 'b8067' && /releases\/latest$/.test(L.page));
+  const c12 = L.items.find((i) => i.id === 'cuda12');
+  assert.ok(c12 && c12.file === names[1] && c12.extra && c12.extra.file === names[2] && c12.recommended);
+  assert.ok(L.items.find((i) => i.id === 'cpu').extra === null);
+  const L2 = await new LlamaEngineManager({ root: path.join(root, 'y'), resolve: async () => { throw new Error('offline'); } }).links({ platform: 'win32', arch: 'x64', gpus: [] });
+  assert.ok(!L2.ok && L2.items.length === 0 && /releases\/latest$/.test(L2.page) && /offline/.test(L2.error));
   fs.rmSync(root, { recursive: true, force: true });
   console.log('llamaengine tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

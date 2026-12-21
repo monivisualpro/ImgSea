@@ -9,6 +9,7 @@ const { pathToFileURL } = require('url');
 
 const downloadEngine = require('./downloadEngine.cjs');
 const hardware = require('./hardware.cjs');
+const resources = require('./resources.cjs');
 const cat = require('./catalog.cjs');
 const store = require('./modelStore.cjs');
 const adopt = require('./adopt.cjs');
@@ -170,8 +171,13 @@ async function runGeneration({ modelId, params }) {
   const emit = (evt) => send('gen:event', { genId, ...evt });
   try {
     const cfg = config.get();
-    const args = cat.buildServerArgs(model, st.paths, { port: 0, loraDir: path.join(modelsRoot(), 'loras'), memoryMode: cfg.memoryMode, threads: cfg.threads });
-    const signature = server.signatureOf(model, st.paths, cfg.memoryMode, [exe]);
+    // VRAM limit: a model that does not fit in the budget starts in low-memory mode (offload to RAM, tiled VAE)
+    const gpus0 = (await hardware.detect()).gpus || [];
+    const vramMB0 = Math.max(0, ...gpus0.map((g) => g.vramMB || 0));
+    let modelBytes0 = 0; for (const f of Object.values(st.paths || {})) { try { modelBytes0 += fs.statSync(f).size; } catch { /* missing file: the engine reports it */ } }
+    const memMode = resources.imageMemoryMode(cfg.memoryMode, cfg.vramLimitGB, vramMB0, modelBytes0);
+    const args = cat.buildServerArgs(model, st.paths, { port: 0, loraDir: path.join(modelsRoot(), 'loras'), memoryMode: memMode, threads: cfg.threads });
+    const signature = server.signatureOf(model, st.paths, memMode, [exe]);
     const needsLoad = !(server.state === 'ready' && server.signature === signature);
     emit({ type: 'stage', stage: needsLoad ? 'loading-model' : 'queued' });
     setPhase(needsLoad ? 'loading the model into the engine' : 'starting');
@@ -393,6 +399,14 @@ function registerIpc() {
     return r.canceled ? null : r.filePaths[0];
   });
   handle('hw:get', () => hardware.detect(true));
+  const monitor = resources.createMonitor({
+    getProcs: () => [
+      { kind: 'image', modelId: server.modelId, state: server.state, pid: server.proc && server.proc.pid },
+      { kind: 'chat', modelId: chat.llama.modelId, state: chat.llama.state, pid: chat.llama.proc && chat.llama.proc.pid },
+    ].filter((p) => p.state && !['stopped', 'idle'].includes(p.state) && p.pid),
+    diskPaths: () => ({ models: modelsRoot(), outputs: outputsRoot() }),
+  });
+  handle('system:stats', async () => ({ ...(await monitor.sample()), limitGB: config.get().vramLimitGB, threads: config.get().threads, memoryMode: config.get().memoryMode }));
   handle('diag:get', async () => {
     const os = require('os'); let free = null, total = null;
     try { const st = await fs.promises.statfs(modelsRoot()); free = Number(st.bavail) * Number(st.bsize); total = Number(st.blocks) * Number(st.bsize); } catch { /* folder missing or statfs unsupported */ }
@@ -487,6 +501,7 @@ function registerIpc() {
   /* chat (Prompt tab) */
   handle('chat:engine-status', () => chat.status());
   handle('chat:engine-install', async ({ variant = 'auto' } = {}) => { await chat.llama.stop('reinstall'); return chat.engine.install({ variant, hw: await hardware.detect() }); });
+  handle('chat:engine-links', async () => chat.engine.links(await hardware.detect()));
   handle('chat:engine-pause', () => chat.engine.pause());
   handle('chat:engine-remove', async () => { await chat.llama.stop('remove'); return chat.engine.remove(); });
   handle('chat:engine-locate', async () => {

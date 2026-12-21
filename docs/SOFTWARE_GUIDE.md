@@ -558,6 +558,18 @@ In **Models** press **+ Build a model from parts**. The window has two steps.
 
 Files you already have on your computer still go through **+ Add my own model**. The licence information is what you type: the app cannot verify it, so read the model page. Whether the engine can run a model is not checked until you load it.
 
+## Resources window, GPU memory limit, per-model steps and download by hand (v0.0.0)
+
+**Resources window.** In the top bar, next to *Free VRAM* and *Unload all*, the pulse icon opens a small window. It shows RAM, GPU memory, CPU and disk space, plus the models loaded right now (image engine and chat engine) with the RAM and GPU memory each one uses. GPU numbers come from `nvidia-smi`, so they appear for NVIDIA cards only; on other cards the window says so instead of guessing. The window refreshes every 2 seconds while open.
+
+**GPU memory limit.** The *GPU memory limit* slider is a budget, not a hard cap. Example: on a 16 GB card, set 14 GB and 2 GB stays free for Windows and other apps. An image model that does not fit in the budget starts in low-memory mode (offload to CPU, tiled VAE); the chat engine puts fewer layers on the GPU. A program cannot cap RAM, so RAM is only shown. *CPU threads* sets how many threads the engines use. 0 means no limit.
+
+**Model names while generating.** The Prompt tab shows *Image model: <name>* in the progress area, and the chat model's name while it loads and thinks.
+
+**Steps and CFG per model.** The Prompt tab uses the steps, CFG and sampler you last used for that image model in the Create tab (or the model's own defaults if you never changed them). The chat model no longer forces 40 steps on every model.
+
+**Chat engine, download by hand.** Settings ▸ Environment ▸ *Chat engine* has an expandable section *Download by hand*. Its buttons open the newest official llama.cpp download for CUDA 12, CUDA 13, Vulkan, CPU or Metal (NVIDIA needs the extra CUDA runtime zip too). Then: press *Open folder*, extract the zips into one new folder inside it, press *Locate llama-server* and choose `llama-server(.exe)`. *Stop using my own* returns to the automatic engine.
+
 <div class="newpage"></div>
 
 # Appendix A — Models

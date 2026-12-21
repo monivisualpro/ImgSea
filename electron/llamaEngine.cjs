@@ -203,6 +203,22 @@ class LlamaEngineManager {
 
   pause() { if (this.job) { this.job.paused = true; this.job.controller.abort(); return true; } return false; }
 
+  /** Direct download addresses of the newest release for every build this PC could use, for people who prefer to download by hand. */
+  async links(hw) {
+    const page = 'https://github.com/ggml-org/llama.cpp/releases/latest';
+    let release;
+    try { release = await this.resolveFn(); } catch (err) { return { ok: false, page, error: `Could not reach GitHub (${err.message}). The release page still works in your browser.`, items: [] }; }
+    const items = [];
+    const rec = new Set(recommendVariants(hw).map((v) => v.id));
+    for (const v of allVariants(hw)) {
+      try {
+        const [main, extra] = pickAssets(v.id, hw.platform, release.assets);
+        items.push({ id: v.id, label: v.label, detail: v.detail, recommended: rec.has(v.id), file: main.name, url: main.url, extra: extra ? { file: extra.name, url: extra.url } : null });
+      } catch { /* this release has no such build: no button for it */ }
+    }
+    return { ok: true, tag: release.tag, page, items };
+  }
+
   async install({ variant = 'auto', hw }) {
     if (this.job) return { ok: false, error: 'The chat engine is already being installed.' };
     const controller = new AbortController();

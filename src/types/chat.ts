@@ -23,6 +23,7 @@ export interface ChatCompleteRes { ok: boolean; text?: string; aborted?: boolean
 
 export interface ChatApi {
   engineStatus(): Promise<ChatEngineStatus>; engineInstall(o?: { variant?: string }): Promise<{ ok: boolean; error?: string; variant?: string; tag?: string; paused?: boolean }>;
+  engineLinks(): Promise<{ ok: boolean; tag?: string; page: string; error?: string; items: { id: string; label: string; detail?: string; recommended: boolean; file: string; url: string; extra: { file: string; url: string } | null }[] }>;
   enginePause(): Promise<boolean>; engineRemove(): Promise<boolean>; engineLocate(): Promise<{ ok: boolean; file?: string; error?: string; canceled?: boolean }>; engineClearCustom(): Promise<boolean>;
   models(): Promise<{ ready: ChatModelReady[]; recommended: ChatModelRecommended[]; loaded: ChatRuntime; defaultId: string }>;
   modelDownload(id: string): Promise<{ ok: boolean; error?: string; paused?: boolean }>; modelPause(id: string): Promise<boolean>; modelRemove(id: string): Promise<boolean>;

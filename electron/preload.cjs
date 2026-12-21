@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('studio', {
     selectModelFile: call('app:select-model-file'),
   },
   hardware: { get: call('hw:get') },
+  system: { stats: call('system:stats') },
   diagnostics: { get: call('diag:get'), logs: call('diag:logs') },
   network: { check: call('network:check') },
   settings: { get: call('settings:get'), patch: call('settings:patch') },
@@ -57,7 +58,7 @@ contextBridge.exposeInMainWorld('studio', {
   },
   chat: {
     engineStatus: call('chat:engine-status'), engineInstall: call('chat:engine-install'), enginePause: call('chat:engine-pause'), engineRemove: call('chat:engine-remove'),
-    engineLocate: call('chat:engine-locate'), engineClearCustom: call('chat:engine-clear-custom'),
+    engineLocate: call('chat:engine-locate'), engineLinks: call('chat:engine-links'), engineClearCustom: call('chat:engine-clear-custom'),
     models: call('chat:models'), modelDownload: call('chat:model-download'), modelPause: call('chat:model-pause'), modelRemove: call('chat:model-remove'),
     modelLocate: call('chat:model-locate'), modelRemoveLocal: call('chat:model-remove-local'),
     load: call('chat:load'), unload: call('chat:unload'), runtime: call('chat:runtime'), complete: call('chat:complete'), cancel: call('chat:cancel'), freeVram: call('chat:free-vram'),

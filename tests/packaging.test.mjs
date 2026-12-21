@@ -12,19 +12,22 @@ const closure = (name, seen = new Set()) => { if (seen.has(name)) return seen; s
 t('every runtime dependency of tesseract.js is listed in "files"', () => { const need = [...closure('tesseract.js')]; const missing = need.filter(m => !included.includes(m)); assert.deepEqual(missing, []); });
 t('language data and wasm core are unpacked from the asar', () => { assert.ok(cfg.asarUnpack.includes('node_modules/tesseract.js-core/**/*') && cfg.asarUnpack.includes('node_modules/@tesseract.js-data/**/*')); });
 t('installer artifact names match the published platform naming', () => {
-  assert.equal(cfg.win.artifactName, 'ImgSea-Local AI Image Studio v${version}.${ext}');
-  assert.equal(cfg.portable.artifactName, 'ImgSea-Local AI Image Studio portable v${version}.${ext}');
-  assert.equal(cfg.mac.artifactName, 'ImgSea-Local AI Image Studio macOS-${arch} v${version}.${ext}');
-  assert.equal(cfg.linux.artifactName, 'ImgSea-Local AI Image Studio Linux-${arch} v${version}.${ext}');
-  assert.ok(cfg.win.target.some(t => (typeof t === 'string' ? t : t.target) === 'portable'));
+  assert.equal(cfg.nsis.artifactName, 'ImgSea-Windows-${arch}-Setup-v${version}.${ext}');
+  assert.equal(cfg.zip.artifactName, 'ImgSea-Windows-${arch}-Portable-v${version}.${ext}');
+  assert.equal(cfg.mac.artifactName, 'ImgSea-macOS-${arch}-v${version}.${ext}');
+  assert.equal(cfg.linux.artifactName, 'ImgSea-Linux-${arch}-v${version}.${ext}');
+  const tg = (o) => o.target.map(t => (typeof t === 'string' ? t : t.target));
+  assert.deepEqual(tg(cfg.win), ['nsis', 'zip']);   // simple installer .exe + portable .zip
+  assert.deepEqual(tg(cfg.mac), ['dmg']);
+  assert.deepEqual(tg(cfg.linux), ['AppImage', 'tar.gz']);
 });
 t('update manifest example selects filenames built for each platform', () => {
   const u = require('../electron/updates.cjs');
   const example = JSON.parse(fs.readFileSync(path.join(root, 'docs/latest.json.example'), 'utf8'));
-  assert.equal(u.parseManifest(example, 'win32', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.v1.0.0.exe');
-  assert.equal(u.parseManifest(example, 'darwin', 'arm64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.macOS-arm64.v1.0.0.dmg');
-  assert.equal(u.parseManifest(example, 'darwin', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.macOS-x64.v1.0.0.dmg');
-  assert.equal(u.parseManifest(example, 'linux', 'x64').asset.fileName, 'ImgSea-Local.AI.Image.Studio.Linux-x86_64.v1.0.0.AppImage');
+  assert.equal(u.parseManifest(example, 'win32', 'x64').asset.fileName, 'ImgSea-Windows-x64-Setup-v1.0.0.exe');
+  assert.equal(u.parseManifest(example, 'darwin', 'arm64').asset.fileName, 'ImgSea-macOS-arm64-v1.0.0.dmg');
+  assert.equal(u.parseManifest(example, 'darwin', 'x64').asset.fileName, 'ImgSea-macOS-x64-v1.0.0.dmg');
+  assert.equal(u.parseManifest(example, 'linux', 'x64').asset.fileName, 'ImgSea-Linux-x86_64-v1.0.0.AppImage');
 });
 t('asar path is rewritten to the unpacked folder (and ordinary paths are left alone)', () => {
   const o = require('../electron/ocr.cjs'), s = path.sep; assert.equal(o._unpacked(`${s}r${s}app.asar${s}node_modules${s}x`), `${s}r${s}app.asar.unpacked${s}node_modules${s}x`); assert.equal(o._unpacked(`${s}r${s}node_modules${s}x`), `${s}r${s}node_modules${s}x`);

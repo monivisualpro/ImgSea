@@ -45,10 +45,10 @@ Get the newest version from the [**latest release**](https://github.com/monivisu
 
 | System | File (v0.0.0) | Notes |
 |---|---|---|
-| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.v0.0.0.exe) | Also a portable `.exe` and `.zip` on the release page |
-| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-arm64.v0.0.0.dmg) | A `.zip` is also on the release page |
-| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.macOS-x64.v0.0.0.dmg) | A `.zip` is also on the release page |
-| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Local.AI.Image.Studio.Linux-x86_64.v0.0.0.AppImage) | A `.tar.gz` is also on the release page |
+| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Windows-x64-Setup-v0.0.0.exe) | Also a portable `.zip` (no install) on the release page: `ImgSea-Windows-x64-Portable-v0.0.0.zip` |
+| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-macOS-arm64-v0.0.0.dmg) | |
+| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-macOS-x64-v0.0.0.dmg) | |
+| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.0/ImgSea-Linux-x86_64-v0.0.0.AppImage) | Also `ImgSea-Linux-x64-v0.0.0.tar.gz` (no install) |
 
 > Installers are **not code-signed** yet, so Windows SmartScreen and macOS Gatekeeper will warn the first time. Check the file against `SHA256SUMS.txt` if you want to be sure.
 

@@ -1,0 +1,36 @@
+"""Header Resources icon: live RAM/GPU/CPU/disk, loaded models, limits. Needs the dev server on :4174."""
+import os
+res=[]
+def ok(n,c,x=''): res.append((n,bool(c),x)); print('PASS' if c else 'FAIL',n,'' if c else x)
+def report(): raise SystemExit(0 if all(c for _,c,_ in res) else 1)
+from playwright.sync_api import sync_playwright
+MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','a11y','mock.js')).read()
+errs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1500,'height':1000}); pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script(MOCK); pg.goto('http://localhost:4174/'); pg.wait_for_timeout(2500)
+    btn=pg.get_by_test_id('resources-btn')
+    ok('icon sits with Free VRAM and Unload all', btn.count()==1 and pg.get_by_test_id('free-vram-btn').count()==1 and pg.get_by_test_id('unload-all-btn').count()==1)
+    ok('it is a labelled button', btn.get_attribute('aria-label')=='Resources')
+    btn.click(); pg.wait_for_timeout(800)
+    ok('window opens', pg.get_by_test_id('resources-popover').count()==1 and pg.get_by_test_id('resource-monitor').count()==1)
+    ok('RAM numbers', '12' in pg.get_by_test_id('res-ram-value').inner_text() and '32' in pg.get_by_test_id('res-ram-value').inner_text(), pg.get_by_test_id('res-ram-value').inner_text())
+    ok('GPU memory numbers', '9.0 GB' in pg.get_by_test_id('res-gpu-value').inner_text() and '16' in pg.get_by_test_id('res-gpu-value').inner_text(), pg.get_by_test_id('res-gpu-value').inner_text())
+    ok('CPU percent', '23%' in pg.get_by_test_id('res-cpu-value').inner_text())
+    ok('disk space shown', 'free of' in pg.get_by_test_id('res-disk-models').inner_text())
+    ok('both loaded models are listed with RAM and VRAM', pg.get_by_test_id('res-proc-image').count()==1 and pg.get_by_test_id('res-proc-chat').count()==1 and 'VRAM' in pg.get_by_test_id('res-proc-image').inner_text())
+    ok('progress bars are accessible', pg.get_by_role('progressbar').count()>=3)
+    sl=pg.get_by_label('GPU memory limit')
+    sl.fill('14'); pg.wait_for_timeout(500)
+    ok('limit saved: 14 GB allowed on a 16 GB card', pg.evaluate('window.__settings.vramLimitGB')==14)
+    ok('note says 2 GB stay free', '2.0 GB' in pg.get_by_test_id('res-limit-note').inner_text(), pg.get_by_test_id('res-limit-note').inner_text()[:120])
+    pg.get_by_label('CPU threads').fill('8'); pg.wait_for_timeout(400)
+    ok('CPU threads saved', pg.evaluate('window.__settings.threads')==8)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    ok('Escape closes it', pg.get_by_test_id('resources-popover').count()==0)
+    pg.evaluate("window.__sys={at:1,platform:'linux',limitGB:0,threads:0,memoryMode:'auto',ram:{totalMB:8192,usedMB:4096,freeMB:4096},cpu:{percent:5,cores:4,model:''},gpus:[],gpuLive:false,vramPerProcess:false,procs:[],disk:{models:null,outputs:null}}")
+    btn.click(); pg.wait_for_timeout(800)
+    ok('no NVIDIA card: honest message instead of numbers', pg.get_by_test_id('res-gpu-none').count()==1 and pg.get_by_test_id('res-none').count()==1)
+    b.close()
+ok('no page errors', not [x for x in errs if 'Maximum update' not in x], errs[:2])
+report()

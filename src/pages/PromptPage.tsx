@@ -28,6 +28,7 @@ import { PromptSettings } from '../components/chat/PromptSettings';
 import { PromptCardView } from '../components/chat/PromptCardView';
 import { MessageText } from '../components/chat/MessageText';
 import { extractList, askedCount, extractCard } from '../services/chat/card';
+import { effectiveParams } from '../utils/modelParams';
 import { autoSkillIds, buildSystem, estimateTokens, fitToBudget, friendlyChatError, newId, toApiMessages } from '../services/chat/agent';
 import type { ChatMessage, ChatSession, ChatSessionSummary, ChatSkill, PromptCard } from '../types/chat';
 import type { GenParams, GalleryItem } from '../types/studio';
@@ -327,6 +328,7 @@ export const PromptPage: React.FC = () => {
   const paramsFor = (card: PromptCard, s: ChatSession, src: { urls: string[]; dim: { width: number; height: number } | null } = { urls: [], dim: null }): GenParams | null => {
     if (!imageModel) return null;
     const d = imageModel.defaults;
+    const mine = effectiveParams(imageModel.id, d);   // the model's own Create-tab settings; the chat model's numbers are not used
     const edit = card.target === 'edit';
     const restyle = !edit && card.restyle != null && src.urls.length > 0;
     const pics2 = edit ? src.urls : [];
@@ -334,7 +336,7 @@ export const PromptPage: React.FC = () => {
     const sz = shapeSize(s) || ((edit || restyle) && src.dim ? sizeFor(src.dim.width, src.dim.height, d, shape.scale) : null);
     return {
       mode: edit ? 'edit' : restyle ? 'img2img' : 'txt2img', prompt: card.prompt, negative: d.negativePrompt ? card.negative : '',
-      width: sz?.width || (edit || restyle ? 0 : card.width) || d.width, height: sz?.height || (edit || restyle ? 0 : card.height) || d.height, steps: card.steps || d.steps, cfg: card.cfg ?? d.cfg, sampler: d.sampler, seed: keepSeed && lastSeed.current >= 0 ? lastSeed.current : -1, count: shape.count,
+      width: sz?.width || (edit || restyle ? 0 : card.width) || d.width, height: sz?.height || (edit || restyle ? 0 : card.height) || d.height, steps: mine.steps, cfg: mine.cfg, sampler: mine.sampler, seed: keepSeed && lastSeed.current >= 0 ? lastSeed.current : -1, count: shape.count,
       ...(edit ? { refImages: pics2.slice(0, 4) } : {}),
       ...(restyle ? { initImage: src.urls[0], strength: card.restyle } : {}),
     };
@@ -391,7 +393,7 @@ export const PromptPage: React.FC = () => {
       const size = kind === 'enhance' ? enhanceSize(w, h) : { width: w, height: h };
       const d = imageModel.defaults;
       genFor.current = msgId;
-      await generate(imageModel.id, { mode: 'img2img', prompt: kind === 'enhance' ? `${card.prompt}, highly detailed, sharp focus` : card.prompt, negative: d.negativePrompt ? card.negative : '', ...size, steps: card.steps || d.steps, cfg: card.cfg ?? d.cfg, sampler: d.sampler, seed: -1, count: 1, strength: kind === 'subtle' ? 0.35 : kind === 'strong' ? 0.65 : 0.3, initImage: init });
+      await generate(imageModel.id, { mode: 'img2img', prompt: kind === 'enhance' ? `${card.prompt}, highly detailed, sharp focus` : card.prompt, negative: d.negativePrompt ? card.negative : '', ...size, ...effectiveParams(imageModel.id, d), seed: -1, count: 1, strength: kind === 'subtle' ? 0.35 : kind === 'strong' ? 0.65 : 0.3, initImage: init });
     } catch { genFor.current = ''; toast('That picture could not be read for a new version.', 'error'); }
   };
   const downloadAll = async (ids: string[]) => {
@@ -414,7 +416,7 @@ export const PromptPage: React.FC = () => {
     setCreateTab(edit ? 'i2i' : 't2i');
     sendToCreate({
       mode: edit ? 'edit' : 'txt2img', modelId: imageModel?.id,
-      params: { prompt: card.prompt, negative: card.negative, width: sz?.width || card.width || d?.width, height: sz?.height || card.height || d?.height, steps: card.steps || d?.steps, cfg: card.cfg ?? d?.cfg },
+      params: { prompt: card.prompt, negative: card.negative, width: sz?.width || card.width || d?.width, height: sz?.height || card.height || d?.height, ...(imageModel && d ? (({ steps, cfg }) => ({ steps, cfg }))(effectiveParams(imageModel.id, d)) : {}) },
       ...(edit && pics2.length ? { initImage: pics2[0], refImages: pics2.slice(1) } : {}),
     });
   };
@@ -543,10 +545,10 @@ export const PromptPage: React.FC = () => {
             ))}
             {busy && (
               <div className="space-y-2" data-testid="streaming">
-                {loadingModel && !stream && <div className="text-xs text-dim">Loading the chat model into memory… this can take a minute the first time.</div>}
+                {loadingModel && !stream && <div className="text-xs text-dim">Loading the chat model{chatModel ? <> <b data-testid="chat-model-name">{chatModel.name}</b></> : ''} into memory… this can take a minute the first time.</div>}
                 {stream && <MessageText text={extractCard(extractList(stream).text).text} />}
                 {stream && extractList(stream).list.length > 0 && <div className="text-xs text-accent" role="status" data-testid="list-progress">Writing prompts… {extractList(stream).list.length} so far</div>}
-                {!stream && !loadingModel && <div className="text-xs text-dim">Thinking…</div>}
+                {!stream && !loadingModel && <div className="text-xs text-dim">{chatModel ? <><b data-testid="chat-model-name">{chatModel.name}</b> is </> : ''}thinking…</div>}
               </div>
             )}
             {error && !busy && <div className="text-xs text-[#FF5C70] rounded-[10px] border border-(color:--error)/30 p-3" role="alert">{error}</div>}

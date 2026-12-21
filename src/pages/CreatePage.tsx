@@ -1,3 +1,4 @@
+import { effectiveParams, saveModelParams } from '../utils/modelParams';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsActive } from '../state/PageActive';
 import { useStudio } from '../state/StudioContext';
@@ -161,7 +162,8 @@ export const CreatePage: React.FC = () => {
 
   /* ----- apply a model's recommended settings when it changes ----- */
   const applyDefaults = useCallback((m: CatalogModel) => {
-    setSteps(m.defaults.steps); setCfg(m.defaults.cfg); setSampler(m.defaults.sampler); setStrength(m.defaults.strength); setQuality(DEFAULT_QUALITY);
+    const mine = effectiveParams(m.id, m.defaults);   // what this model was last used with here, else its own defaults
+    setSteps(mine.steps); setCfg(mine.cfg); setSampler(mine.sampler); setStrength(m.defaults.strength); setQuality(DEFAULT_QUALITY);
     setBase(m.defaults.width); setWidth(m.defaults.width); setHeight(m.defaults.height); setAspect('1:1');
   }, []);
   useEffect(() => { if (model) { applyDefaults(model); if (!model.tasks.includes('edit')) setKind(k => (k === 'edit' ? 'restyle' : k)); } }, [model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -228,6 +230,7 @@ export const CreatePage: React.FC = () => {
   const megapixels = (width * height) / 1e6;
 
   const buildParams = async (): Promise<GenParams> => {
+    if (model) saveModelParams(model.id, { steps, cfg, sampler });   // the Prompt tab reuses these for this model
     const rng = rngFrom((Math.random() * 2 ** 32) >>> 0);
     const wc = (t: string) => (hasWildcards(t) ? expand(t, wild, rng) : t);   // throws a clear error for an unknown __name__
     const params: GenParams = { mode, prompt: styleOn ? refPrompt(wc(prompt.trim()), { structure: structImgs.length > 0, styleCount: styleImgs.length }) : wc(prompt.trim()), negative: wc(negative.trim()), width, height, steps, cfg, sampler, seed: randomSeed ? -1 : seed, count, ...qualityParams(quality, mode), ...(loras.length ? { loras } : {}) };

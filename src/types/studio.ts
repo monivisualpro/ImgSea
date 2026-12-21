@@ -51,6 +51,15 @@ export interface TransferProgress {
   files: { name: string; done: number; total: number; status: string; speed: number }[];
 }
 
+export interface SystemStats {
+  at: number; platform: string; limitGB: number; threads: number; memoryMode: 'auto' | 'low' | 'high';
+  ram: { totalMB: number; usedMB: number; freeMB: number };
+  cpu: { percent: number | null; cores: number; model: string };
+  gpus: { index: number; vendor: string; name: string; totalMB: number; usedMB: number | null; utilPercent: number | null; tempC: number | null }[];
+  gpuLive: boolean; vramPerProcess: boolean;
+  procs: { kind: 'image' | 'chat'; modelId: string | null; state: string; pid: number | null; ramMB: number | null; vramMB: number | null }[];
+  disk: { models: { path: string; freeBytes: number; totalBytes: number } | null; outputs: { path: string; freeBytes: number; totalBytes: number } | null };
+}
 export interface HardwareInfo {
   platform: string; arch: string; cpu: string; cores: number; ramGB: number; unified: boolean; bestVramGB: number;
   gpus: { vendor: string; name: string; vramMB: number; driver?: string }[];
@@ -67,7 +76,7 @@ export interface EngineStatus {
 export interface AppSettings {
   workspacePath?: string; modelsPath: string; outputsPath: string; downloadLimitBps: number; memoryMode: 'auto' | 'low' | 'high';
   idleMinutes: number; engineChannel: 'tested' | 'latest'; customServerPath: string; customModels: unknown[];
-  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; autoDownloadUpdates?: boolean; dismissedUpdateVersion?: string;
+  lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; autoDownloadUpdates?: boolean; vramLimitGB?: number; dismissedUpdateVersion?: string;
   chatModels: { id: string; name: string; file: string; mmproj: string }[]; skillsFolders: string[]; hiddenSkills: string[]; chatSessionsPath: string; chatAutoGenerate: 'ask' | 'auto'; chatMemory: 'one' | 'both';
   chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
 }
@@ -109,6 +118,7 @@ export interface StudioApi {
     selectImages(): Promise<{ name: string; dataUrl: string; params: string | null }[]>; selectModelFile(kind: string): Promise<string | null>;
   };
   hardware: { get(): Promise<HardwareInfo> };
+  system: { stats(): Promise<SystemStats> };
   network: { check(): Promise<{ name: string; host: string; ok: boolean; ms: number; error?: string }[]> };
   settings: { get(): Promise<AppSettings>; patch(p: Partial<AppSettings> & { hfToken?: string }): Promise<AppSettings> };
   engine: {

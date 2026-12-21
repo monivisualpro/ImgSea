@@ -1,6 +1,7 @@
 import React from 'react';
-import { Boxes, ImageIcon, Images, Sparkles, Wand2, Type, Layers3, MessageSquareText, Cpu, Settings, Info, MemoryStick, PowerOff } from 'lucide-react';
+import { Boxes, ImageIcon, Images, Sparkles, Wand2, Type, Layers3, MessageSquareText, Cpu, Settings, Info, MemoryStick, PowerOff, Activity } from 'lucide-react';
 import { useStudio, type Page } from '../../state/StudioContext';
+import { ResourceMonitor } from '../ResourceMonitor';
 import { cx } from '../ui';
 import { UpdateDetails } from '../UpdateDetails';
 import { studio } from '../../services/studio';
@@ -20,6 +21,12 @@ const AREAS: { area: Area; label: string; icon: React.ReactNode; page: Page }[] 
 const MemoryButtons: React.FC = () => {
   const { toast, gen } = useStudio();
   const [busy, setBusy] = React.useState<'' | 'free' | 'all'>('');
+  const [monOpen, setMonOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!monOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMonOpen(false); };
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
+  }, [monOpen]);
   const api = studio;
   if (!api) return null;
   const run = async (kind: 'free' | 'all') => {
@@ -38,7 +45,15 @@ const MemoryButtons: React.FC = () => {
   const cls = 'group relative h-8 w-8 grid place-items-center rounded-md text-dim hover:text-ink hover:bg-raised border border-transparent hover:border-line-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
   const tip = 'pointer-events-none absolute top-[36px] right-0 z-50 whitespace-nowrap rounded-md bg-raised border border-line px-2 py-1 text-[11px] text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100';
   return (
-    <div className="flex items-center gap-1" data-testid="memory-buttons">
+    <div className="relative flex items-center gap-1" data-testid="memory-buttons">
+      <button type="button" className={cls} aria-label="Resources" aria-expanded={monOpen} aria-haspopup="dialog" data-testid="resources-btn" onClick={() => setMonOpen((o) => !o)}>
+        <Activity size={17} /><span role="tooltip" className={tip}>Resources: memory, GPU, CPU and limits</span>
+      </button>
+      {monOpen && (
+        <div role="dialog" aria-label="Resources" data-testid="resources-popover" className="absolute right-0 top-[42px] z-50 w-[380px] max-w-[92vw] max-h-[80vh] overflow-auto rounded-[14px] border border-line bg-panel p-3 shadow-2xl">
+          <ResourceMonitor />
+        </div>
+      )}
       <button type="button" className={cls} aria-label="Free VRAM" data-testid="free-vram-btn" disabled={busy !== '' || gen.running} onClick={() => void run('free')}>
         <MemoryStick size={17} /><span role="tooltip" className={tip}>{gen.running ? 'Free VRAM (wait: drawing)' : 'Free VRAM: unload the image and chat models'}</span>
       </button>
