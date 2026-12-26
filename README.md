@@ -14,7 +14,7 @@
 
 [MIT licence](LICENSE) · [Third-party licences](THIRD_PARTY_LICENSES.md) · [Apache-2.0 text](THIRD_PARTY_LICENSES.md#apache-license-20-full-text)
 
-[**Download v0.0.2**](https://github.com/monivisualpro/ImgSea/releases/tag/v0.0.2) · [Latest release](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
+[**Download ImgSea v0.0.2**](https://github.com/monivisualpro/ImgSea/releases/tag/v0.0.2) · [Latest release](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
 
 [![ImgSea Prompt tab: chat, picture cards and the gallery side panel](docs/images/prompt-tab.jpg)](docs/images/prompt-tab.jpg)
 
