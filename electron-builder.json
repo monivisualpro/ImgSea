@@ -98,8 +98,5 @@
   "asarUnpack": [
     "node_modules/tesseract.js-core/**/*",
     "node_modules/@tesseract.js-data/**/*"
-  ],
-  "zip": {
-    "artifactName": "ImgSea-Windows-${arch}-Portable-v${version}.${ext}"
-  }
+  ]
 }
