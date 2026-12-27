@@ -37,6 +37,7 @@ export const ChatModelGrid: React.FC<{ ready: ChatModelReady[]; recommended: Cha
               <div className="flex flex-wrap gap-1.5">
                 <Chip tone={m.source === 'reused' ? 'accent' : 'neutral'}>{m.source === 'reused' ? 'Shared with an image model: no extra disk' : m.source === 'local' ? 'Your file' : 'Downloaded'}</Chip>
                 {m.vision ? <Chip tone="good" title="Can read attached pictures">Sees pictures</Chip> : <Chip title="Text only: attached pictures are not seen by this model">Text only</Chip>}
+                {m.moe && <span data-testid="chip-moe"><Chip tone="accent" title="Mixture of experts: only a few experts work on each word, so it is fast for its size. When the GPU memory is too small the app keeps the experts of some layers in normal RAM (it needs about as much RAM as the file size).">MoE</Chip></span>}
                 {m.license && <Chip>{m.license}</Chip>}
               </div>
               <Info summary="Details">

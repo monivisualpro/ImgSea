@@ -48,7 +48,7 @@
       }
     ],
     "icon": "public/icon.png",
-    "artifactName": "ImgSea-Windows-${arch}-${version}.${ext}"
+    "artifactName": "ImgSea-Windows-${arch}-Portable-v${version}.${ext}"
   },
   "mac": {
     "target": [

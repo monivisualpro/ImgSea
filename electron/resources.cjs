@@ -87,10 +87,13 @@ function ggufBlockCount(file) {
     fd = fs.openSync(file, 'r'); const buf = Buffer.alloc(1024 * 1024); const n = fs.readSync(fd, buf, 0, buf.length, 0); return ggufBlockCountFromBuffer(buf.subarray(0, n));
   } catch { return null; } finally { if (fd != null) try { fs.closeSync(fd); } catch { /* ignore */ } }
 }
-function ggufBlockCountFromBuffer(b) {
+function ggufBlockCountFromBuffer(b) { const i = ggufInfoFromBuffer(b); return i ? i.blockCount : null; }
+
+/** Reads `<arch>.block_count` and `<arch>.expert_count` (a mixture-of-experts model has experts) from a GGUF header. */
+function ggufInfoFromBuffer(b) {
   try {
     if (b.length < 24 || b.toString('latin1', 0, 4) !== 'GGUF') return null;
-    let o = 8; const nKV = Number(b.readBigUInt64LE(16)); o = 24;
+    const nKV = Number(b.readBigUInt64LE(16)); let o = 24;
     const sizes = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
     const readStr = () => { const len = Number(b.readBigUInt64LE(o)); o += 8; const s = b.toString('utf8', o, o + len); o += len; return s; };
     const skip = (t) => {
@@ -98,15 +101,42 @@ function ggufBlockCountFromBuffer(b) {
       if (t === 9) { const et = b.readUInt32LE(o); const cnt = Number(b.readBigUInt64LE(o + 4)); o += 12; for (let i = 0; i < cnt; i++) { skip(et); if (o > b.length) throw new Error('cut'); } return; }
       o += sizes[t]; if (!sizes[t]) throw new Error('type');
     };
+    const num = (t) => (t === 4 || t === 5 ? b.readUInt32LE(o) : t === 10 || t === 11 ? Number(b.readBigUInt64LE(o)) : null);
+    let blockCount = null, expertCount = 0;
     for (let i = 0; i < nKV; i++) {
       const key = readStr(); const t = b.readUInt32LE(o); o += 4;
-      if (/\.block_count$/.test(key) && (t === 4 || t === 5)) return b.readUInt32LE(o);
-      if (/\.block_count$/.test(key) && (t === 10 || t === 11)) return Number(b.readBigUInt64LE(o));
+      if (key.startsWith('tokenizer.')) break;                  // the model's own numbers come before the word list
+      if (/\.block_count$/.test(key)) { const v = num(t); if (v != null) blockCount = v; }
+      if (/\.expert_count$/.test(key)) { const v = num(t); if (v != null) expertCount = v; }
       skip(t);
-      if (o > b.length) return null;
+      if (o > b.length) break;
     }
-  } catch { /* unknown or cut header */ }
-  return null;
+    return blockCount == null ? null : { blockCount, expertCount };
+  } catch { return null; }                                      // unknown or cut header
+}
+function ggufInfo(file) {
+  let fd;
+  try { fd = fs.openSync(file, 'r'); const buf = Buffer.alloc(1024 * 1024); const n = fs.readSync(fd, buf, 0, buf.length, 0); return ggufInfoFromBuffer(buf.subarray(0, n)); } catch { return null; } finally { if (fd != null) try { fs.closeSync(fd); } catch { /* ignore */ } }
+}
+
+/**
+ * Mixture-of-experts models keep most of their size in "expert" tensors that only a few are used per word. llama.cpp can keep the
+ * experts of the first N layers in normal RAM (`--n-cpu-moe N`) and everything else (attention, which is small) on the GPU.
+ * Returns how many layers need that, or 0 when the whole model fits the GPU budget. The share of non-expert weights is an
+ * ESTIMATE (about 12% for Qwen3-30B-A3B style models), so this is a starting point, not a measurement.
+ */
+const NON_EXPERT_SHARE = 0.12;
+function chatMoeCpuLayers({ limitGB = 0, totalMB = 0, modelBytes = 0, blockCount = 0, expertCount = 0, ctx = 8192 }) {
+  if (!(expertCount > 1) || !modelBytes || !blockCount || !totalMB) return 0;
+  const b = limitGB > 0 ? budgetBytes(limitGB, totalMB) : totalMB * 1024 ** 2 * 0.9;
+  const work = 400 * 1024 ** 2 + (Math.max(512, ctx) / 1024) * 64 * 1024 ** 2;
+  const room = b - work;
+  if (room >= modelBytes) return 0;
+  const fixed = modelBytes * NON_EXPERT_SHARE;
+  if (room <= fixed) return blockCount;                          // not even attention fits: all experts stay in RAM
+  const perLayer = (modelBytes - fixed) / blockCount;
+  const onGpu = Math.max(0, Math.min(blockCount, Math.floor((room - fixed) / perLayer)));
+  return blockCount - onGpu;
 }
 
 /* ----------------------------------- sampling ----------------------------------- */
@@ -142,4 +172,4 @@ function createMonitor({ getProcs = () => [], diskPaths = () => ({}), platform =
   return { sample };
 }
 
-module.exports = { createMonitor, parseNvidiaGpus, parseNvidiaApps, parseTasklistMB, cpuPercent, budgetBytes, imageMemoryMode, chatGpuLayers, ggufBlockCount, ggufBlockCountFromBuffer };
+module.exports = { ggufInfo, ggufInfoFromBuffer, chatMoeCpuLayers, createMonitor, parseNvidiaGpus, parseNvidiaApps, parseTasklistMB, cpuPercent, budgetBytes, imageMemoryMode, chatGpuLayers, ggufBlockCount, ggufBlockCountFromBuffer };

@@ -227,13 +227,13 @@ Double-click **build-windows-exe.bat** on Windows. It creates:
 
 | Folder | Contents | Built by |
 |---|---|---|
-| `output/windows` | `ImgSea-Local AI Image Studio v<version>.exe` installer, portable `.exe`, and portable `.zip` | Windows |
-| `output/linux` | `.AppImage` + `.tar.gz` (`ImgSea-Local AI Image Studio Linux-x64 v<version>.*`) | Windows or Linux |
-| `output/macOS` | `.dmg` + `.zip` for `arm64` and `x64` (`ImgSea-Local AI Image Studio macOS-<arch> v<version>.*`) | **a Mac only** |
+| `output/windows` | `ImgSea-Windows-x64-Setup-v<version>.exe` installer and `ImgSea-Windows-x64-Portable-v<version>.zip` (unzip and run) | Windows |
+| `output/linux` | `.tar.gz` (`ImgSea-Linux-x64-v<version>.tar.gz`); `.AppImage` too when built on Linux | Windows or Linux |
+| `output/macOS` | `.dmg` for `arm64` and `x64` (`ImgSea-macOS-<arch>-v<version>.dmg`) | **a Mac only** |
 
 Apple only allows macOS apps to be built on a Mac, so on Windows the `output/macOS` folder contains instructions instead. Run `./build-all.sh` on a Mac to fill it, or use the included GitHub Actions workflow (`.github/workflows/build.yml`, Actions tab -> *Build installers* -> *Run workflow*), which type-checks, runs the unit tests and builds all three installers (downloads named `installer-windows`, `installer-macOS`, `installer-linux`). Push `v1.0.0` for the first release; for later patch versions, `npm version patch` increments package files and creates the matching tag. See `docs/RELEASING.md` for the release and website-manifest steps. Builds are unsigned: on a Mac right-click the app > Open the first time; Windows SmartScreen may ask for "More info > Run anyway".
 
-The Windows ZIP contains the portable executable. The release manifest example at `docs/latest.json.example` points the updater to the Windows installer, the architecture-matched macOS DMG, and the Linux AppImage; all generated assets remain available on the GitHub Release for manual download.
+The Windows ZIP is the portable app folder: unzip it and start `ImgSea.exe`. The release manifest example at `docs/latest.json.example` points the updater to the Windows installer, the architecture-matched macOS DMG, and the Linux AppImage; all generated assets remain available on the GitHub Release for manual download.
 
 ## Tests
 

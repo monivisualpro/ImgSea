@@ -34,24 +34,34 @@ function getCatalogModel(id) { return catalog().find((m) => m.id === id) || null
  * @param {{installedImage: Record<string, {state:string, paths:Record<string,string>}>, installedChat: Record<string, {state:string, paths:Record<string,string>}>, local: {id:string,name:string,file:string,mmproj?:string}[]}} src
  * @returns {{id:string,name:string,source:'reused'|'download'|'local',file:string,mmproj:string|null,vision:boolean,gb:number,note:string,license?:string}[]} ONLY models that are ready to load.
  */
+const moeCache = new Map();
+/** True when the GGUF file is a mixture-of-experts model (read once from its header, remembered by file name and size). */
+function isMoe(file) {
+  try {
+    const key = `${file}|${fs.statSync(file).size}`;
+    if (!moeCache.has(key)) { const i = require('./resources.cjs').ggufInfo(file); moeCache.set(key, Boolean(i && i.expertCount > 1)); }
+    return moeCache.get(key);
+  } catch { return false; }
+}
+
 function discover({ installedImage = {}, installedChat = {}, local = [] }) {
   const out = [];
   for (const [id, note] of Object.entries(REUSE_NOTES)) {
     const st = installedImage[id];
     if (!st || st.state !== 'installed' || !isGguf(st.paths && st.paths.llm)) continue;
     const mm = st.paths.llm_vision && isGguf(st.paths.llm_vision) ? st.paths.llm_vision : null;
-    out.push({ id: `reuse:${id}`, name: note, source: 'reused', file: st.paths.llm, mmproj: mm, vision: Boolean(mm), gb: Math.round((sizeOf(st.paths.llm) / 1024 ** 3) * 10) / 10, note: 'Already on your computer (shared with the image model).', license: 'Apache-2.0' });
+    out.push({ id: `reuse:${id}`, name: note, source: 'reused', file: st.paths.llm, mmproj: mm, vision: Boolean(mm), moe: isMoe(st.paths.llm), gb: Math.round((sizeOf(st.paths.llm) / 1024 ** 3) * 10) / 10, note: 'Already on your computer (shared with the image model).', license: 'Apache-2.0' });
   }
   for (const m of catalog()) {
     const st = installedChat[m.id];
     if (!st || st.state !== 'installed' || !isGguf(st.paths && st.paths.llm)) continue;
     const mm = st.paths.llm_vision && isGguf(st.paths.llm_vision) ? st.paths.llm_vision : null;
-    out.push({ id: m.id, name: m.name, source: 'download', file: st.paths.llm, mmproj: mm, vision: Boolean(mm), gb: Math.round((sizeOf(st.paths.llm) / 1024 ** 3) * 10) / 10, note: m.tagline, license: m.license.name });
+    out.push({ id: m.id, name: m.name, source: 'download', file: st.paths.llm, mmproj: mm, vision: Boolean(mm), moe: isMoe(st.paths.llm), gb: Math.round((sizeOf(st.paths.llm) / 1024 ** 3) * 10) / 10, note: m.tagline, license: m.license.name });
   }
   for (const l of local) {
     if (!l || !existsFile(l.file)) continue;
     const mm = l.mmproj && existsFile(l.mmproj) ? l.mmproj : null;
-    out.push({ id: l.id, name: l.name || path.basename(l.file), source: 'local', file: l.file, mmproj: mm, vision: Boolean(mm), gb: Math.round((sizeOf(l.file) / 1024 ** 3) * 10) / 10, note: l.file, license: 'your own file' });
+    out.push({ id: l.id, name: l.name || path.basename(l.file), source: 'local', file: l.file, mmproj: mm, vision: Boolean(mm), moe: isMoe(l.file), gb: Math.round((sizeOf(l.file) / 1024 ** 3) * 10) / 10, note: l.file, license: 'your own file' });
   }
   return out;
 }

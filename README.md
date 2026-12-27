@@ -12,9 +12,7 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-111d30?style=flat-square)
 ![Works offline](https://img.shields.io/badge/works-offline-111d30?style=flat-square)
 
-[MIT licence](LICENSE) · [Third-party licences](THIRD_PARTY_LICENSES.md) · [Apache-2.0 text](THIRD_PARTY_LICENSES.md#apache-license-20-full-text)
-
-[**Download v0.0.2**](https://github.com/monivisualpro/ImgSea/releases/tag/v0.0.2) · [Latest release](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
+[**Download the latest release**](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
 
 [![ImgSea Prompt tab: chat, picture cards and the gallery side panel](docs/images/prompt-tab.jpg)](docs/images/prompt-tab.jpg)
 
@@ -43,14 +41,14 @@ A local chat model (llama.cpp with Qwen or any `.gguf`) writes prompts for your 
 
 ## Download
 
-Get v0.0.2 from the [**release page**](https://github.com/monivisualpro/ImgSea/releases/tag/v0.0.2), or use the latest release link for newer versions. The release includes `SHA256SUMS.txt` to verify downloads.
+Get the newest version from the [**latest release**](https://github.com/monivisualpro/ImgSea/releases/latest). Every release lists its files and a `SHA256SUMS.txt` to verify them.
 
-| System | File (v0.0.2) | Notes |
+| System | File (v0.0.3) | Notes |
 |---|---|---|
-| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-Windows-x64-Setup-v0.0.2.exe) | [Portable `.zip`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-Windows-x64-Portable-v0.0.2.zip) |
-| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-macOS-arm64-v0.0.2.dmg) | |
-| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-macOS-x64-v0.0.2.dmg) | |
-| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-Linux-x86_64-v0.0.2.AppImage) | [`.tar.gz` archive](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.2/ImgSea-Linux-x64-v0.0.2.tar.gz) |
+| Windows 10/11 (64-bit) | [Installer `.exe`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.3/ImgSea-Windows-x64-Setup-v0.0.3.exe) | Also a portable `.zip` (no install) on the release page: `ImgSea-Windows-x64-Portable-v0.0.3.zip` |
+| macOS (Apple silicon) | [`.dmg` arm64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.3/ImgSea-macOS-arm64-v0.0.3.dmg) | |
+| macOS (Intel) | [`.dmg` x64](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.3/ImgSea-macOS-x64-v0.0.3.dmg) | |
+| Linux (x86_64) | [`.AppImage`](https://github.com/monivisualpro/ImgSea/releases/download/v0.0.3/ImgSea-Linux-x86_64-v0.0.3.AppImage) | Also `ImgSea-Linux-x64-v0.0.3.tar.gz` (no install) |
 
 > Installers are **not code-signed** yet, so Windows SmartScreen and macOS Gatekeeper will warn the first time. Check the file against `SHA256SUMS.txt` if you want to be sure.
 
@@ -59,7 +57,8 @@ Get v0.0.2 from the [**release page**](https://github.com/monivisualpro/ImgSea/r
 ## Documentation
 - [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) and [Markdown](docs/SOFTWARE_GUIDE.md): what each button does, values to use, system requirements.
 - [Detailed README](docs/DETAILED_README.md): the long reference, with the editor's limits and unavailable features.
-- [Third-party licences](THIRD_PARTY_LICENSES.md), [notices](NOTICES.md), [MIT licence](LICENSE), and [Apache-2.0 licence text](THIRD_PARTY_LICENSES.md#apache-license-20-full-text).
+- [Releasing](docs/RELEASING.md): how to publish a release and the update manifest.
+- [Third-party licences](THIRD_PARTY_LICENSES.md) and [notices](NOTICES.md).
 
 ## Run from source
 Needs Node.js 20 or newer.
@@ -75,7 +74,7 @@ npm run build
 npm run electron:build      # Windows installer, into output/windows
 ./build-all.sh              # macOS or Linux
 ```
-Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux. Push a `v*` tag to build and publish a release; for example, `npm version patch` updates the version, commits and creates the matching tag. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
+Or use GitHub: **Actions → Build installers → Run workflow** builds Windows, macOS and Linux. For this release, push tag `v0.0.3`; later releases can use `npm version patch` (for example, `v0.0.4`) to update the version, commit and tag together. See [`docs/RELEASING.md`](docs/RELEASING.md) for the short release steps and website manifest update. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper will warn).
 
 ## Tests
 ```bash
@@ -88,7 +87,6 @@ Browser tests are in `tests/browser/` (Playwright, see its README). One engine t
 A GPU with 8 GB or more of VRAM is recommended for the larger models; smaller models and the CPU path work but are slow. Exact numbers per model are in the User Guide and the Models page and are the app's own estimates, not benchmarks.
 
 ## Licences
-- The application's own code: [MIT licence](LICENSE) (free to use, copy, modify and share, including commercially).
-- Third-party components, fonts, profiles and models: [third-party licence inventory](THIRD_PARTY_LICENSES.md) and [notices](NOTICES.md).
-- Apache-2.0 terms: [full text in the third-party licence inventory](THIRD_PARTY_LICENSES.md#apache-license-20-full-text); the PhotoCraft port's [Apache-2.0 licence file](licenses/PhotoCraft-LICENSE-APACHE.txt) is also included. PhotoCraft-derived code is used under MIT, as described in [NOTICES.md](NOTICES.md).
+- The application's own code: MIT, see [`LICENSE`](LICENSE) (free to use, copy, modify and share, including commercially).
+- Third-party components, fonts, profiles and models: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) and [`NOTICES.md`](NOTICES.md).
 - AI models are **not** included in this repository. Each model keeps its own licence (some restrict certain uses); the Models page shows it before you download. You are responsible for following it.

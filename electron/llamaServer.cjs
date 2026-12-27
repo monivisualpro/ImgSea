@@ -21,11 +21,12 @@ function freePort() {
 }
 
 /** Command line for llama-server. Pure, unit tested. */
-function buildArgs({ model, mmproj, port, ctx = 8192, gpuLayers = 999, threads = 0 }) {
+function buildArgs({ model, mmproj, port, ctx = 8192, gpuLayers = 999, threads = 0, nCpuMoe = 0 }) {
   if (!model) throw new Error('No chat model file was given.');
   const args = ['-m', model, '--host', '127.0.0.1', '--port', String(port), '-c', String(Math.max(512, Math.round(ctx))), '-ngl', String(Math.max(0, Math.round(gpuLayers))), '--jinja', '-np', '1', '--no-webui'];
   if (mmproj) args.push('--mmproj', mmproj);
   if (threads > 0) args.push('-t', String(Math.round(threads)));
+  if (nCpuMoe > 0) args.push('--n-cpu-moe', String(Math.round(nCpuMoe)));   // mixture-of-experts: experts of the first N layers stay in RAM
   return args;
 }
 
@@ -96,7 +97,7 @@ class LlamaServer {
    * Resolves when /health says the model is loaded.
    */
   async ensure(spec) {
-    const signature = JSON.stringify([spec.exe, spec.model, spec.mmproj || '', spec.ctx, spec.gpuLayers, spec.threads || 0]);
+    const signature = JSON.stringify([spec.exe, spec.model, spec.mmproj || '', spec.ctx, spec.gpuLayers, spec.threads || 0, spec.nCpuMoe || 0]);
     if (this.state === 'ready' && this.signature === signature && this.proc) { this.armIdle(); return this.info(); }
     if (this.starting) { await this.starting.catch(() => {}); return this.ensure(spec); }
     this.starting = this.startNew(spec, signature);

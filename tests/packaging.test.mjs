@@ -13,13 +13,26 @@ t('every runtime dependency of tesseract.js is listed in "files"', () => { const
 t('language data and wasm core are unpacked from the asar', () => { assert.ok(cfg.asarUnpack.includes('node_modules/tesseract.js-core/**/*') && cfg.asarUnpack.includes('node_modules/@tesseract.js-data/**/*')); });
 t('installer artifact names match the published platform naming', () => {
   assert.equal(cfg.nsis.artifactName, 'ImgSea-Windows-${arch}-Setup-v${version}.${ext}');
-  assert.equal(cfg.zip.artifactName, 'ImgSea-Windows-${arch}-Portable-v${version}.${ext}');
+  assert.equal(cfg.win.artifactName, 'ImgSea-Windows-${arch}-Portable-v${version}.${ext}');   // used by the zip target
   assert.equal(cfg.mac.artifactName, 'ImgSea-macOS-${arch}-v${version}.${ext}');
   assert.equal(cfg.linux.artifactName, 'ImgSea-Linux-${arch}-v${version}.${ext}');
   const tg = (o) => o.target.map(t => (typeof t === 'string' ? t : t.target));
   assert.deepEqual(tg(cfg.win), ['nsis', 'zip']);   // simple installer .exe + portable .zip
   assert.deepEqual(tg(cfg.mac), ['dmg']);
   assert.deepEqual(tg(cfg.linux), ['AppImage', 'tar.gz']);
+});
+t('electron-builder.json is accepted by electron-builder\'s own schema (an unknown key would fail the whole GitHub build)', () => {
+  let Ajv, schema; try { Ajv = require('ajv'); schema = require('app-builder-lib/scheme.json'); } catch { console.log('skip: ajv or app-builder-lib not installed'); return; }
+  const v = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  assert.ok(v(cfg), JSON.stringify((v.errors || []).map(e => `${e.instancePath} ${e.message} ${JSON.stringify(e.params)}`)));
+});
+t('Windows .bat files use CRLF line endings, never mention the old portable .exe name, and .gitattributes keeps it so', () => {
+  for (const f of ['START-WINDOWS.bat', 'build-windows-exe.bat']) {
+    const b = fs.readFileSync(path.join(root, f), 'utf8');
+    assert.ok(/\r\n/.test(b) && !/[^\r]\n/.test(b), f + ' must use CRLF');
+    assert.ok(!/portable v/i.test(b) && !/Compress-Archive/.test(b), f + ' still names the old portable .exe');
+  }
+  assert.ok(/\*\.bat text eol=crlf/.test(fs.readFileSync(path.join(root, '.gitattributes'), 'utf8')));
 });
 t('update manifest example selects filenames built for each platform', () => {
   const u = require('../electron/updates.cjs');

@@ -31,7 +31,7 @@ const DEFAULTS = {
   adoptIgnored: [],          // model ids the owner removed after they were found; the automatic scan leaves them out until "Find models I already have" is used
   hiddenSkills: [],          // ids of skills the owner removed from the list (bundled and folder skills cannot be deleted, so they are hidden; Restore brings them back)
   chatSessionsPath: '',      // empty -> <userData>/chats
-  chatAutoGenerate: 'ask',   // ask | auto
+  chatAutoGenerate: 'auto',   // ask | auto (new installs draw straight away; the shield icon switches to Ask first)
   chatMemory: 'one',         // one | both
   chatCtx: 8192,
   chatTemp: 0.7,

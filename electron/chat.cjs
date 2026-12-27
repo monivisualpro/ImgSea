@@ -63,15 +63,19 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
       if (imageServer.info().busy) throw new Error('An image is being drawn right now. Wait for it to finish, then ask again.');
       await imageServer.stop('chat');
     }
-    // VRAM limit: put only as many layers on the GPU as fit in the budget; the rest runs on the CPU
-    let layers = cfg.chatGpuLayers;
-    if (cfg.vramLimitGB > 0) {
-      try {
-        const gpus = (await require('./hardware.cjs').detect()).gpus || []; const vramMB = Math.max(0, ...gpus.map((g) => g.vramMB || 0));
-        layers = resources.chatGpuLayers(cfg.chatGpuLayers, cfg.vramLimitGB, vramMB, fs.statSync(m.file).size, resources.ggufBlockCount(m.file), cfg.chatCtx);
-      } catch { /* keep the configured number */ }
-    }
-    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, ctx: cfg.chatCtx, gpuLayers: layers, threads: cfg.threads });
+    // GPU memory: a normal model gets as many layers on the GPU as fit the limit; a mixture-of-experts model keeps all layers
+    // on the GPU but leaves the experts of some layers in RAM (--n-cpu-moe), which is how a 30B model runs on a small card.
+    let layers = cfg.chatGpuLayers; let nCpuMoe = 0;
+    try {
+      const info = resources.ggufInfo(m.file); const size = fs.statSync(m.file).size;
+      const gpus = (await require('./hardware.cjs').detect()).gpus || []; const vramMB = Math.max(0, ...gpus.map((g) => g.vramMB || 0));
+      if (info && info.expertCount > 1 && vramMB > 0 && cfg.chatGpuLayers > 0) {
+        nCpuMoe = resources.chatMoeCpuLayers({ limitGB: cfg.vramLimitGB, totalMB: vramMB, modelBytes: size, blockCount: info.blockCount, expertCount: info.expertCount, ctx: cfg.chatCtx });
+      } else if (cfg.vramLimitGB > 0) {
+        layers = resources.chatGpuLayers(cfg.chatGpuLayers, cfg.vramLimitGB, vramMB, size, info ? info.blockCount : null, cfg.chatCtx);
+      }
+    } catch { /* keep the configured number */ }
+    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, ctx: cfg.chatCtx, gpuLayers: layers, threads: cfg.threads, nCpuMoe });
     return llama.info();
   }
 

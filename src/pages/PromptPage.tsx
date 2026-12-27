@@ -25,6 +25,11 @@ import { Button, Card, Chip, inputCls } from '../components/ui';
 import { useChatSetup } from '../state/useChatSetup';
 import { ChatEngineCard } from '../components/chat/ChatEngineCard';
 import { PromptSettings } from '../components/chat/PromptSettings';
+import { StarterTiles } from '../components/chat/StarterTiles';
+import { starterRatio, type Starter } from '../services/chat/starters';
+import { RefHelper } from '../components/RefHelper';
+import { maxRefsFor } from '../editor/refEdit';
+import { AreaEditDialog } from '../components/chat/AreaEditDialog';
 import { PromptCardView } from '../components/chat/PromptCardView';
 import { MessageText } from '../components/chat/MessageText';
 import { extractList, askedCount, extractCard } from '../services/chat/card';
@@ -103,6 +108,7 @@ export const PromptPage: React.FC = () => {
   const known = useRef<Map<string, GalleryItem>>(new Map());
   const [cmp, setCmp] = useState<[string, string] | null>(null);
   const [bigPic, setBigPic] = useState<string | null>(null);
+  const [areaPic, setAreaPic] = useState<string | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const reqRef = useRef<string>('');
   const genFor = useRef<string>('');
@@ -337,7 +343,7 @@ export const PromptPage: React.FC = () => {
     return {
       mode: edit ? 'edit' : restyle ? 'img2img' : 'txt2img', prompt: card.prompt, negative: d.negativePrompt ? card.negative : '',
       width: sz?.width || (edit || restyle ? 0 : card.width) || d.width, height: sz?.height || (edit || restyle ? 0 : card.height) || d.height, steps: mine.steps, cfg: mine.cfg, sampler: mine.sampler, seed: keepSeed && lastSeed.current >= 0 ? lastSeed.current : -1, count: shape.count,
-      ...(edit ? { refImages: pics2.slice(0, 4) } : {}),
+      ...(edit ? { refImages: pics2.slice(0, maxRefsFor(imageModel)) } : {}),
       ...(restyle ? { initImage: src.urls[0], strength: card.restyle } : {}),
     };
   };
@@ -449,6 +455,12 @@ export const PromptPage: React.FC = () => {
   const rt = setup.runtime;
   const loadedHere = rt.state === 'ready' && chatModel && rt.modelId === chatModel.id;
   const skillCount = session.skills.filter((id) => skills.some((s) => s.id === id)).length;
+  const useStarter = (st: Starter) => {
+    setInput(st.text);
+    const r = starterRatio(st); if (r) setShape((v) => ({ ...v, ratio: r }));
+    if (st.pictures) { toast(st.pictures === 2 ? 'Add two pictures: they are image 1 and image 2.' : 'Add the picture to change.', 'info'); if (pics.length < st.pictures) void pickPictures(); }
+    composer.current?.focus();
+  };
   const examples = ['A YouTube thumbnail about learning Python in 30 days', 'A poster for a school science fair with the exact title "Science Fair 2027"', 'Make my picture look like a watercolor painting'];
 
   return (
@@ -526,6 +538,7 @@ export const PromptPage: React.FC = () => {
                 <div className="mx-auto w-12 h-12 rounded-2xl bg-brand/20 ring-1 ring-brand/50 flex items-center justify-center text-accent" aria-hidden><MessageSquareText size={22} /></div>
                 <h2 className="text-lg font-semibold text-ink">What do you want to create?</h2>
                 <p className="text-xs text-dim">Describe an idea, attach a picture, or paste a rough prompt. I write the prompt for {imageModel ? imageModel.name : 'your image model'} and you decide what to draw.</p>
+                <StarterTiles tasks={imageModel?.tasks} hasImageModel={Boolean(imageModel)} onUse={useStarter} />
                 <div className="flex flex-wrap justify-center gap-2">{examples.map((e) => <button key={e} className="px-3 py-1.5 rounded-full text-xs border border-(color:--border-subtle) text-dim hover:text-ink hover:bg-raised" onClick={() => setInput(e)}>{e}</button>)}</div>
               </div>
             )}
@@ -538,7 +551,7 @@ export const PromptPage: React.FC = () => {
                     onKeepWriting={() => void send(`Continue the prompt list from number ${(m.listStart || 1) + m.list!.length}. Same format, in a new prompt-list block. Do not repeat earlier prompts.`)}
                     onUse={(t) => { setInput(t); composer.current?.focus(); }} />}
                   {m.card && <PromptCardView card={m.card} results={m.results} autoMode={autoMode}
-                    actions={{ plan: mode === 'plan', onUseAgent: () => { setMode('agent'); toast('Agent mode is on. Press Generate on the card.', 'ok'); }, canGenerate: blockReason(m.card, session), generating: gen.running && genFor.current === m.id, onGenerate: (c) => void runGenerate(c, m.id), onSend: sendTo, onChange: (c) => editCard(m.id, c), onVary: (c, k) => void vary(c, m.id, m.results || [], k), varyBlocked: varyBlocked(), onCompare: (a, b) => setCmp([a, b]), onDownloadAll: (ids) => void downloadAll(ids), onFavorite: (id) => void toggleFav(id), isFavorite: (id) => Boolean(favs[id] ?? known.current.get(id)?.favorite), onRedraw: (c) => void runGenerate(c, m.id), onSave: (c) => { const next = addSaved(saved, c.prompt, c.negative); if (next === saved) toast('Already saved.', 'info'); else { setSaved(next); storeSaved(next); toast('Prompt saved.', 'ok'); } }, onOpenResult: (ids, i) => void openItems(ids, i), onAskResult: (id) => void attachItem(id) }} />}
+                    actions={{ plan: mode === 'plan', onAreaResult: (id) => setAreaPic(id), onUseAgent: () => { setMode('agent'); toast('Agent mode is on. Press Generate on the card.', 'ok'); }, canGenerate: blockReason(m.card, session), generating: gen.running && genFor.current === m.id, onGenerate: (c) => void runGenerate(c, m.id), onSend: sendTo, onChange: (c) => editCard(m.id, c), onVary: (c, k) => void vary(c, m.id, m.results || [], k), varyBlocked: varyBlocked(), onCompare: (a, b) => setCmp([a, b]), onDownloadAll: (ids) => void downloadAll(ids), onFavorite: (id) => void toggleFav(id), isFavorite: (id) => Boolean(favs[id] ?? known.current.get(id)?.favorite), onRedraw: (c) => void runGenerate(c, m.id), onSave: (c) => { const next = addSaved(saved, c.prompt, c.negative); if (next === saved) toast('Already saved.', 'info'); else { setSaved(next); storeSaved(next); toast('Prompt saved.', 'ok'); } }, onOpenResult: (ids, i) => void openItems(ids, i), onAskResult: (id) => void attachItem(id) }} />}
                   {gen.running && genFor.current === m.id && <div className="rounded-[12px] border border-(color:--border-subtle) p-3"><GenProgress gen={gen} onCancel={cancelGeneration} /></div>}
                 </div>
               </div>
@@ -565,7 +578,8 @@ export const PromptPage: React.FC = () => {
                   {QUICK_REFINE.map((q) => <button key={q.label} className="px-2.5 py-1 rounded-full text-[11px] border border-(color:--border-subtle) text-dim hover:text-ink hover:bg-raised" onClick={() => void send(q.text)}>{q.label}</button>)}
                 </div>)}
               {pics.length > 0 && <div className="flex flex-wrap gap-2">{pics.map((u, i) => (
-                <div key={i} className="relative"><button onClick={() => setBigPic(u)} aria-label={`Open attachment ${i + 1} large`}><img src={u} alt={`Attachment ${i + 1}`} className="h-16 rounded-[10px]" /></button><button className="absolute -top-1.5 -right-1.5 bg-[var(--bg-main)] rounded-full p-0.5 border border-(color:--border-subtle)" aria-label={`Remove attachment ${i + 1}`} onClick={() => setPics((p) => p.filter((_, j) => j !== i))}><X size={12} /></button></div>))}</div>}
+                <div key={i} className="relative"><button onClick={() => setBigPic(u)} aria-label={`Open attachment ${i + 1} large`}><img src={u} alt={`Attachment ${i + 1}`} className="h-16 rounded-[10px]" /></button>{pics.length > 1 && <span className="absolute left-1 bottom-1 rounded-full bg-black/75 px-1.5 text-[10px] font-semibold text-white pointer-events-none" data-testid="pic-number">Image {i + 1}</span>}<button className="absolute -top-1.5 -right-1.5 bg-[var(--bg-main)] rounded-full p-0.5 border border-(color:--border-subtle)" aria-label={`Remove attachment ${i + 1}`} onClick={() => setPics((p) => p.filter((_, j) => j !== i))}><X size={12} /></button></div>))}</div>}
+              {pics.length > 1 && imageModel?.tasks.includes('edit') && editKind === 'edit' && maxRefsFor(imageModel) > 1 && <RefHelper count={pics.length} max={maxRefsFor(imageModel)} prompt={input} onPrompt={setInput} modelName={imageModel.name} />}
               {pics.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="What to do with the picture" data-testid="edit-kinds">
                   {([['edit', 'Edit by instruction', Boolean(imageModel?.tasks.includes('edit')), 'Change the picture by describing the change.'], ['restyle', 'Restyle', Boolean(imageModel?.tasks.includes('img2img')), 'Redraw the picture in a new look (image to image).'], ['area', 'Change an area', true, 'Opens Create: paint the part to change.'], ['expand', 'Expand picture', true, 'Opens Create: add more picture around the edges.']] as const).map(([id, label, ok, tip]) => {
@@ -640,6 +654,7 @@ export const PromptPage: React.FC = () => {
       {viewer && <Lightbox items={viewer.items} index={viewer.index} onIndex={(i) => setViewer({ ...viewer, index: i })} onClose={() => setViewer(null)} onAskChat={(it) => void attachItem(it)} />}
       {cmp && <CompareView a={cmp[0]} b={cmp[1]} onClose={() => setCmp(null)} />}
       {bigPic && <PictureViewer src={bigPic} onClose={() => setBigPic(null)} onAsk={() => { void addPictures([bigPic]); composer.current?.focus(); }} onEdit={() => { setCreateTab('i2i'); sendToCreate({ mode: 'edit', modelId: imageModel?.id, initImage: bigPic, params: {} }); }} />}
+      <AreaEditDialog pictureId={areaPic} onClose={() => setAreaPic(null)} model={imageModel || undefined} blocker={areaPic ? (!imageModel ? 'Choose an image model in the message box.' : !imgEngine?.hasEngine ? 'Install the image engine in Settings ▸ Environment first.' : !imageModel.tasks.includes('img2img') ? 'This image model cannot redraw part of a picture. Choose one with Image to Image.' : '') : ''} />
       <PromptSettings open={showSettings} onClose={() => setShowSettings(false)} setup={setup} skills={skills} setSkills={setSkills} />
     </div>
   );

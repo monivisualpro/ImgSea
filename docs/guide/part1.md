@@ -45,7 +45,7 @@ The program itself is an Electron desktop application. The numbers below come fr
 
 | System | Status |
 |---|---|
-| **Windows 10/11, 64-bit** | Versioned installer (`ImgSea-Local AI Image Studio v<version>.exe`), portable executable, and a ZIP containing that executable are built. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
+| **Windows 10/11, 64-bit** | A setup `.exe` (`ImgSea-Windows-x64-Setup-v<version>.exe`) and a portable `.zip` (`ImgSea-Windows-x64-Portable-v<version>.zip`, unzip and run) are built. The image engine has CPU, **NVIDIA CUDA 12**, **Vulkan** (NVIDIA / AMD / Intel) and **AMD ROCm** builds. This is the main target. |
 | **macOS** (Apple silicon and Intel) | Packaging is configured (dmg / zip). The pinned image engine includes an **Apple silicon (arm64, Metal)** build only; Intel Macs have no matching engine in the pinned list. |
 | **Linux x86-64** | AppImage / tar.gz configured. Engine builds: CPU, Vulkan, ROCm. |
 
@@ -558,7 +558,7 @@ In **Models** press **+ Build a model from parts**. The window has two steps.
 
 Files you already have on your computer still go through **+ Add my own model**. The licence information is what you type: the app cannot verify it, so read the model page. Whether the engine can run a model is not checked until you load it.
 
-## Resources window, GPU memory limit, per-model steps and download by hand (v0.0.0)
+## Resources window, GPU memory limit, per-model steps and download by hand (v0.0.3)
 
 **Resources window.** In the top bar, next to *Free VRAM* and *Unload all*, the pulse icon opens a small window. It shows RAM, GPU memory, CPU and disk space, plus the models loaded right now (image engine and chat engine) with the RAM and GPU memory each one uses. GPU numbers come from `nvidia-smi`, so they appear for NVIDIA cards only; on other cards the window says so instead of guessing. The window refreshes every 2 seconds while open.
 
@@ -569,3 +569,15 @@ Files you already have on your computer still go through **+ Add my own model**.
 **Steps and CFG per model.** The Prompt tab uses the steps, CFG and sampler you last used for that image model in the Create tab (or the model's own defaults if you never changed them). The chat model no longer forces 40 steps on every model.
 
 **Chat engine, download by hand.** Settings ▸ Environment ▸ *Chat engine* has an expandable section *Download by hand*. Its buttons open the newest official llama.cpp download for CUDA 12, CUDA 13, Vulkan, CPU or Metal (NVIDIA needs the extra CUDA runtime zip too). Then: press *Open folder*, extract the zips into one new folder inside it, press *Locate llama-server* and choose `llama-server(.exe)`. *Stop using my own* returns to the automatic engine.
+
+## The new Prompt tab (v0.0.3)
+
+**Picture first.** A finished picture appears large in the conversation. The prompt that made it folds into *Prompt used (you can edit it)*. Under the picture is a row of icons (hover for names): *Change this picture* (attaches it to the message box, then type what to change), *Change an area*, *Vary* (subtle / strong), *Enhance +detail*, *Draw again*, *Compare last two*, *Download all*, *Save prompt* and *More* (Open in Create, Thumbnail Designer, Edit, Copy prompt). New installs draw straight away (Automatic); the shield icon in the message box switches to *Ask first*.
+
+**Change an area.** The brush icon opens the picture. Paint over the part to change, write what should be there, press *Change painted area*. Only that part is redrawn. It needs an image model that supports Image to Image; the dialog says so when the chosen model cannot.
+
+**Several pictures.** Attached pictures are numbered *Image 1*, *Image 2*… and a helper offers ready sentences (swap, blend, place, copy the style, change the outfit). Write "image 1" and "image 2" in your message. How many pictures are used depends on the model (Qwen-Image Edit 3, FLUX.2 klein up to 10).
+
+**Starting tiles.** On an empty chat you see 12 tiles: Thumbnail, Poster with text, Product shot, Logo, Sticker, Character sheet, Restore an old photo, Change the background, Change the outfit, Remove something, Blend two pictures, Photo to figurine. A tile fills the message box (and the shape); tiles that need a picture open the picture chooser. Tiles that edit pictures are grey, with the reason, until an editing image model is chosen.
+
+**Mixture-of-experts chat models.** A chat model whose file is a mixture-of-experts (MoE) model shows an *MoE* badge. When it does not fit the GPU memory (or your GPU memory limit), the app keeps all layers on the GPU but leaves the experts of some layers in normal RAM (llama.cpp option `--n-cpu-moe`). You need about as much RAM as the file size (Qwen3 30B-A3B Q4_K_M: 18.6 GB file, about 24 GB RAM). The split is an estimate; if loading fails with an out-of-memory message, lower the context size in Prompt settings. MoE *image* models are not supported.

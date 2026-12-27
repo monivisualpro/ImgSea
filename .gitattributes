@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Windows scripts must keep CRLF line endings or cmd.exe can misread them; shell scripts must keep LF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf

@@ -49,5 +49,29 @@ const GB = 1024 ** 3;
     const none = await R.createMonitor({ platform: 'linux', exec: async () => null }).sample();
     assert.strictEqual(none.gpuLive, false); assert.deepStrictEqual(none.gpus, []);
   });
+  await t('a mixture-of-experts header is recognised, even when expert_count comes after block_count', () => {
+    const s = (x) => { const b = Buffer.from(x, 'utf8'); const l = Buffer.alloc(8); l.writeBigUInt64LE(BigInt(b.length)); return Buffer.concat([l, b]); };
+    const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b; };
+    const count = (n) => { const c = Buffer.alloc(8); c.writeBigUInt64LE(BigInt(n)); return c; };
+    const build = (kvs) => Buffer.concat([Buffer.from('GGUF'), u32(3), count(0), count(kvs.length), ...kvs]);
+    const moe = build([Buffer.concat([s('qwen3moe.block_count'), u32(4), u32(48)]), Buffer.concat([s('qwen3moe.expert_count'), u32(4), u32(128)]), Buffer.concat([s('tokenizer.ggml.model'), u32(8), s('gpt2')])]);
+    assert.deepStrictEqual(R.ggufInfoFromBuffer(moe), { blockCount: 48, expertCount: 128 });
+    const dense = build([Buffer.concat([s('llama.block_count'), u32(4), u32(32)])]);
+    assert.deepStrictEqual(R.ggufInfoFromBuffer(dense), { blockCount: 32, expertCount: 0 });
+    assert.strictEqual(R.ggufInfoFromBuffer(Buffer.from('nope')), null);
+  });
+  await t('MoE plan: nothing when it fits, experts of some layers in RAM when it does not, all when even attention does not fit', () => {
+    const o = { totalMB: 16384, blockCount: 48, expertCount: 128, ctx: 8192 };
+    assert.strictEqual(R.chatMoeCpuLayers({ ...o, limitGB: 0, modelBytes: 5 * GB }), 0);                   // small: fits the card
+    const mid = R.chatMoeCpuLayers({ ...o, limitGB: 0, modelBytes: 18.6 * GB }); assert(mid > 0 && mid < 48, String(mid));
+    const tight = R.chatMoeCpuLayers({ ...o, limitGB: 8, modelBytes: 18.6 * GB }); assert(tight > mid, `${tight} > ${mid}`);
+    assert.strictEqual(R.chatMoeCpuLayers({ ...o, limitGB: 1, modelBytes: 18.6 * GB }), 48);
+    assert.strictEqual(R.chatMoeCpuLayers({ ...o, expertCount: 0, limitGB: 8, modelBytes: 18.6 * GB }), 0); // dense models never use it
+  });
+  await t('llama-server gets --n-cpu-moe only when asked', () => {
+    const L = require('../electron/llamaServer.cjs');
+    assert(!L.buildArgs({ model: 'm.gguf', port: 1 }).includes('--n-cpu-moe'));
+    const a = L.buildArgs({ model: 'm.gguf', port: 1, nCpuMoe: 30 }); assert.strictEqual(a[a.indexOf('--n-cpu-moe') + 1], '30');
+  });
   console.log(n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,5 +1,5 @@
 /** Types for the Prompt tab (chat). The main process owns the model; the window only talks through window.studio.chat. */
-export interface ChatModelReady { id: string; name: string; source: 'reused' | 'download' | 'local'; file: string; mmproj: string | null; vision: boolean; gb: number; note: string; license?: string }
+export interface ChatModelReady { id: string; name: string; source: 'reused' | 'download' | 'local'; file: string; mmproj: string | null; vision: boolean; moe?: boolean; gb: number; note: string; license?: string }
 export interface ChatModelRecommended { id: string; name: string; vendor: string; vision: boolean; hardware: { minVramGB: number; recVramGB: number; minRamGB: number } | null; tagline: string; license: { name: string; commercial?: boolean; url?: string; source?: string }; components: Record<string, { kind: string; label: string; gb?: number; optional?: boolean; quants?: { id: string; gb: number }[]; default?: string }>; installed: boolean; state: 'none' | 'partial' | 'installed'; downloading: boolean }
 export interface ChatRuntime { state: 'stopped' | 'loading' | 'ready' | 'error'; modelId: string | null; vision: boolean; busy: boolean; error: string; port?: number }
 export interface ChatEngineStatus {
