@@ -73,13 +73,18 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // initial load
   useEffect(() => {
     if (!studio) return;
+    // Check at start and then every hour while the app stays open (the main process throttles it and downloads a verified update quietly).
+    const app = studio.app;
+    const runAutoUpdate = () => { if (app.autoUpdate) void app.autoUpdate().then(r => { if (r.ok && !r.skipped && r.newer && !r.dismissed) setUpdate(r); }).catch(() => { /* offline: stay quiet */ }); };
+    const timer = setInterval(runAutoUpdate, 60 * 60 * 1000);
     void (async () => {
       const st = await studio.settings.get();
       setSettings(st);
-      if (studio.app.autoUpdate) void studio.app.autoUpdate().then(r => { if (r.ok && !r.skipped && r.newer && !r.dismissed) setUpdate(r); }).catch(() => { /* offline: stay quiet */ });
+      runAutoUpdate();
       setHw(await studio.hardware.get());
       await Promise.all([refreshModels(), refreshEngine()]);
     })();
+    return () => clearInterval(timer);
   }, [refreshModels, refreshEngine, toast]);
 
   // live events

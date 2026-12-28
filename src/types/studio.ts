@@ -78,7 +78,7 @@ export interface AppSettings {
   idleMinutes: number; engineChannel: 'tested' | 'latest'; customServerPath: string; customModels: unknown[];
   lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; autoDownloadUpdates?: boolean; vramLimitGB?: number; dismissedUpdateVersion?: string;
   chatModels: { id: string; name: string; file: string; mmproj: string }[]; skillsFolders: string[]; hiddenSkills: string[]; chatSessionsPath: string; chatAutoGenerate: 'ask' | 'auto'; chatMemory: 'one' | 'both';
-  chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
+  chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; chatImageMinTokens?: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
 }
 
 export interface GalleryItem {
@@ -221,7 +221,7 @@ export type LinkLookup = { ok: true; source: 'huggingface' | 'github' | 'web'; t
 export interface UpdateInstallState { state: 'idle' | 'downloading' | 'retrying' | 'verifying' | 'ready' | 'installing' | 'cancelled' | 'error'; auto?: boolean; version?: string; retryIn?: number; attempt?: number; percent?: number; downloaded?: number; total?: number; speed?: number; error?: string; code?: string; verified?: boolean; file?: string }
 export interface UpdateAsset { url: string; fileName: string; sizeBytes: number; arch: string; format: string; sha256: string; checksumStatus: 'verified' | 'manual' | 'unavailable' }
 export type UpdateCheck =
-  | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; sources?: number; conflict?: boolean; warning?: string; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null }
+  | { ok: true; skipped?: undefined; source: 'primary' | 'fallback'; sources?: number; conflict?: boolean; warning?: string; current: string; latest: string; tag: string; prerelease: boolean; newer: boolean; dismissed?: boolean; date: string; notes: string; releasePage: string; asset: UpdateAsset | null; portable?: boolean }
   | { ok: false; code: string; error: string };
 export interface BuildFromPartsRequest {
   name: string; page?: string; vendor?: string; blurb?: string; edit?: boolean; maxRefs?: number; steps?: number | string; cfg?: number | string; tags?: string[];

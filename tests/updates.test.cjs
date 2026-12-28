@@ -118,13 +118,46 @@ const base = { current: '1.1.0', platform: 'win32', arch: 'x64' };
     assert.deepStrictEqual([m.version, m.releaseDate, m.notes, m.releasePage, m.asset.url], ['1.2.0', '2026-12-20', 'One\nTwo', 'https://example.com/p', 'https://github.com/o/r/a.exe']);
     assert.strictEqual(U.parseManifest({ version: '1.2.0', downloads: { mac: 'http://bad' } }, 'darwin', 'arm64').asset, null);
   });
-  await t('start-up throttle: off, first run, inside 12 h, after 12 h, clock set back', () => {
+  await t('start-up throttle: off, first run, inside 1 h, after 1 h, clock set back', () => {
     const H = 3600e3, now = 1e12, s = U.shouldAutoCheck;
     assert.strictEqual(s({ enabled: false, lastCheckAt: 0, now }), false);
     assert.strictEqual(s({ enabled: true, lastCheckAt: 0, now }), true);
-    assert.strictEqual(s({ enabled: true, lastCheckAt: now - 2 * H, now }), false);
-    assert.strictEqual(s({ enabled: true, lastCheckAt: now - 13 * H, now }), true);
+    assert.strictEqual(s({ enabled: true, lastCheckAt: now - 0.5 * H, now }), false);
+    assert.strictEqual(s({ enabled: true, lastCheckAt: now - 1.5 * H, now }), true);
     assert.strictEqual(s({ enabled: true, lastCheckAt: now + H, now }), true);
+  });
+  await t('portable copy: detected from the folder, and updated with the portable file, never the Setup', async () => {
+    const P = 'https://github.com/o/r/releases/download/v1.4.2/';
+    const m = manifest();
+    m.platforms.windows.portable = { x64: asset({ url: P + 'ImgSea-Windows-x64-Portable-v1.4.2.zip', fileName: 'ImgSea-Windows-x64-Portable-v1.4.2.zip', format: 'portable_zip' }) };
+    m.platforms.linux = { url: P + 'ImgSea-Linux-x86_64-v1.4.2.AppImage', arch: 'x64', format: 'package', portable: { x64: asset({ url: P + 'ImgSea-Linux-x64-v1.4.2.tar.gz', fileName: 'ImgSea-Linux-x64-v1.4.2.tar.gz', format: 'archive' }) } };
+    const f = routes({ [U.PRIMARY_URL]: resp(m), [U.FALLBACK_URL]: resp(m) });
+    const inst = await U.check({ ...base, fetchFn: f });
+    assert.strictEqual(inst.asset.fileName, 'Setup.exe'); assert.strictEqual(inst.portable, false);
+    const port = await U.check({ ...base, portable: true, fetchFn: f });
+    assert.strictEqual(port.asset.fileName, 'ImgSea-Windows-x64-Portable-v1.4.2.zip'); assert.strictEqual(port.portable, true); assert.strictEqual(port.newer, true);
+    const lin = await U.check({ ...base, platform: 'linux', portable: true, fetchFn: f });
+    assert.strictEqual(lin.asset.fileName, 'ImgSea-Linux-x64-v1.4.2.tar.gz');
+    const linApp = await U.check({ ...base, platform: 'linux', portable: false, fetchFn: f });
+    assert.ok(/AppImage$/.test(linApp.asset.fileName || linApp.asset.url));
+    // no portable file published: no direct file at all (release page), and certainly not the Setup
+    const m2 = manifest(); const f2 = routes({ [U.PRIMARY_URL]: resp(m2), [U.FALLBACK_URL]: resp(m2) });
+    const none = await U.check({ ...base, portable: true, fetchFn: f2 });
+    assert.strictEqual(none.asset, null); assert.ok(none.releasePage);
+    // a portable zip is never offered to the in-app installer
+    const { shouldAutoDownload } = require('../electron/updateInstaller.cjs');
+    assert.strictEqual(shouldAutoDownload(port, {}, false), false);
+  });
+  await t('isPortableInstall: Setup folder, unzipped folder, AppImage, tar.gz, mac, dev, unreadable folder', () => {
+    const w = (names) => ({ platform: 'win32', execPath: 'C:\\Users\\a\\AppData\\Local\\Programs\\ImgSea\\ImgSea.exe', readdir: () => names });
+    assert.strictEqual(U.isPortableInstall(w(['ImgSea.exe', 'Uninstall ImgSea.exe', 'resources'])), false);
+    assert.strictEqual(U.isPortableInstall(w(['ImgSea.exe', 'resources', 'locales'])), true);
+    assert.strictEqual(U.isPortableInstall({ ...w(['ImgSea.exe', 'Uninstall ImgSea.exe']), env: { PORTABLE_EXECUTABLE_DIR: 'D:\\x' } }), true);
+    assert.strictEqual(U.isPortableInstall({ ...w([]), readdir: () => { throw new Error('denied'); } }), false);
+    assert.strictEqual(U.isPortableInstall({ ...w(['ImgSea.exe']), isPackaged: false }), false);
+    assert.strictEqual(U.isPortableInstall({ platform: 'linux', env: { APPIMAGE: '/home/a/ImgSea.AppImage' } }), false);
+    assert.strictEqual(U.isPortableInstall({ platform: 'linux', env: {} }), true);
+    assert.strictEqual(U.isPortableInstall({ platform: 'darwin', env: {} }), false);
   });
   await t('the standard addresses are the ones in the brief', () => {
     assert.strictEqual(U.PRIMARY_URL, 'https://monivisualpro.web.app/updates/imgsea/latest.json');

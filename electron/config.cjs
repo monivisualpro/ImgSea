@@ -19,7 +19,7 @@ const DEFAULTS = {
   vramLimitGB: 0,           // most GPU memory ImgSea may plan for (0 = no limit): bigger models start in low-memory mode, the chat model puts fewer layers on the GPU
   acknowledgedNotice: false,
   updateUrl: '',             // address of the owner's latest.json (https); empty = "Check for updates" asks for it
-  updateOnStart: true,       // look for updates in the background when the app starts (at most every 12 hours; silent when offline)
+  updateOnStart: true,       // look for updates in the background when the app starts (and again every hour while the app stays open, silent when offline)
   autoDownloadUpdates: true, // download a newer approved update quietly in the background (only with a published checksum); installing always needs a click
   updatePrerelease: false,   // also announce pre-release versions
   lastUpdateCheckAt: 0,      // time of the last check (ms since 1970), for the 12-hour limit
@@ -33,6 +33,7 @@ const DEFAULTS = {
   chatSessionsPath: '',      // empty -> <userData>/chats
   chatAutoGenerate: 'auto',   // ask | auto (new installs draw straight away; the shield icon switches to Ask first)
   chatMemory: 'one',         // one | both
+  chatImageMinTokens: 1024,  // llama-server --image-min-tokens for models with a picture reader (0 = leave the default)
   chatCtx: 8192,
   chatTemp: 0.7,
   chatTopP: 0.9,
@@ -71,7 +72,7 @@ class Config {
     if (typeof p.chatSystemPrompt === 'string') d.chatSystemPrompt = p.chatSystemPrompt.slice(0, 4000);
     if (['ask', 'auto'].includes(p.chatAutoGenerate)) d.chatAutoGenerate = p.chatAutoGenerate;
     if (['one', 'both'].includes(p.chatMemory)) d.chatMemory = p.chatMemory;
-    for (const [k, lo, hi] of [['chatCtx', 1024, 131072], ['chatMaxTokens', 64, 16384], ['chatGpuLayers', 0, 999]]) {
+    for (const [k, lo, hi] of [['chatCtx', 1024, 131072], ['chatMaxTokens', 64, 16384], ['chatGpuLayers', 0, 999], ['chatImageMinTokens', 0, 8192]]) {
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, Math.round(p[k])));
     }
     if (typeof p.vramLimitGB === 'number' && Number.isFinite(p.vramLimitGB)) d.vramLimitGB = Math.max(0, Math.min(1024, Math.round(p.vramLimitGB * 2) / 2));

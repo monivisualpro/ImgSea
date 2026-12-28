@@ -114,5 +114,12 @@ const settle = async (inst, want) => { for (let i = 0; i < 100; i++) { if (want.
     c.patch({ autoDownloadUpdates: false }); assert.strictEqual(c.get().autoDownloadUpdates, false);
     c.patch({ autoDownloadUpdates: 'no' }); assert.strictEqual(c.get().autoDownloadUpdates, false);   // junk is ignored
   });
+  await t('the hourly re-check does not restart a finished download', async () => {
+    let calls = 0;
+    const { inst } = mk({ downloadFile: async (job, ctx) => { calls++; fs.mkdirSync(path.dirname(job.dest), { recursive: true }); fs.writeFileSync(job.dest, DATA); ctx.onBytes(DATA.length, {}); } });
+    await inst.start(good(), '1.0.1', { auto: true }); await settle(inst, ['ready']);
+    const again = await inst.start(good(), '1.0.1', { auto: true });
+    assert.strictEqual(again.ok, true); assert.strictEqual(inst.status().state, 'ready'); assert.strictEqual(calls, 1);
+  });
   console.log(n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

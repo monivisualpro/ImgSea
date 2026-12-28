@@ -15,7 +15,7 @@ const PRIMARY_URL = `https://monivisualpro.web.app/updates/${SOFTWARE_ID}/latest
 const FALLBACK_URL = `https://moni-r2-worker.tahsinirshad7370.workers.dev/updates/${SOFTWARE_ID}/latest.json`;
 const MAX_BYTES = 128 * 1024;
 const TIMEOUT_MS = 12000;
-const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;   // background checks at most twice a day
+const CHECK_EVERY_MS = 60 * 60 * 1000;   // background checks at most once an hour (a tiny JSON file)
 
 /** Strictly https, a real host name: no credentials, no IPv4/IPv6 literals, no empty host. */
 function isSafeHttps(u) {
@@ -93,7 +93,7 @@ function selectAsset(platformEntry, arch) {
 
 /* ------------------------------------------------------------------ manifest */
 /** Checks the downloaded JSON (schema v1, or the older `date` / `page` / `downloads` shape) and keeps only what is safe to show. */
-function parseManifest(raw, platform, arch) {
+function parseManifest(raw, platform, arch, portable = false) {
   let d = raw;
   if (typeof raw === 'string') {
     if (/^\s*</.test(raw)) throw new Error('The update address returned a web page, not a version file.');
@@ -108,14 +108,38 @@ function parseManifest(raw, platform, arch) {
   const notes = Array.isArray(d.notes) ? d.notes.map((x) => plain(x, 300)).filter(Boolean).join('\n') : plain(d.notes, 8000);
   let asset = null;
   const os = osKey(platform);
-  if (d.platforms && typeof d.platforms === 'object') asset = selectAsset(d.platforms[os], arch);
-  else if (d.downloads && typeof d.downloads === 'object') {          // older custom manifests: downloads.{win,mac,linux}
+  if (d.platforms && typeof d.platforms === 'object') {
+    const entry = d.platforms[os];
+    // A portable copy (unzipped folder) must be updated with the portable download, never with the Setup program: the Setup would install a second copy.
+    asset = portable ? selectAsset({ variants: entry && entry.portable }, arch) : selectAsset(entry, arch);
+  }
+  else if (!portable && d.downloads && typeof d.downloads === 'object') {          // older custom manifests: downloads.{win,mac,linux}
     const legacy = d.downloads[{ windows: 'win', macos: 'mac', linux: 'linux' }[os]];
     asset = cleanAsset({ url: legacy, arch: 'unknown' });
   }
   const dateRaw = String(d.releaseDate || d.publishedAt || d.date || '');
   const releaseDate = /^\d{4}-\d{2}-\d{2}/.test(dateRaw) && !Number.isNaN(Date.parse(dateRaw)) ? dateRaw.slice(0, 10) : '';
   return { version, tag: plain(d.tag, 40) || `v${version}`, prerelease: d.prerelease === true || isPrerelease(version), releaseDate, notes, releasePage, asset };
+}
+
+/**
+ * True when this copy is a portable one (an unzipped folder / extracted tar.gz) and not the Setup program or an AppImage.
+ * Windows: the Setup program puts "Uninstall <name>.exe" next to the app; a plain unzipped folder has none.
+ * Linux: an AppImage sets APPIMAGE; an extracted tar.gz does not. macOS: always the disk image. Not packaged (dev): never.
+ * When the folder cannot be read the answer is false, so the normal Setup path stays the safe default.
+ */
+function isPortableInstall({ platform, env = {}, execPath = '', isPackaged = true, readdir } = {}) {
+  if (!isPackaged) return false;
+  if (platform === 'win32') {
+    if (env.PORTABLE_EXECUTABLE_DIR) return true;
+    try {
+      const dir = require('path').win32.dirname(String(execPath));
+      const names = (readdir || require('fs').readdirSync)(dir).map(String);
+      return !names.some((n) => /^uninstall .*\.exe$/i.test(n));
+    } catch { return false; }
+  }
+  if (platform === 'linux') return !env.APPIMAGE;
+  return false;
 }
 
 /** Primary address, then the fallback; an own address typed in Settings replaces the primary. */
@@ -139,14 +163,14 @@ async function fetchText(url, fetchFn, timeoutMs) {
  * @returns {Promise<{ok:true,source:'primary'|'fallback',current:string,latest:string,newer:boolean,...}|{ok:false,error:string,code:string}>}
  * Never throws. `includePre` lets pre-releases count as updates (also true when the running version is itself a pre-release).
  */
-async function check({ url, current, platform, arch, includePre = false, fetchFn, timeoutMs = TIMEOUT_MS }) {
+async function check({ url, current, platform, arch, includePre = false, portable = false, fetchFn, timeoutMs = TIMEOUT_MS }) {
   if (url && !isSafeHttps(url)) return { ok: false, code: 'bad-url', error: 'The update address must be a normal https:// web address (no passwords or IP numbers).' };
   const f = fetchFn || engine.fetch;
   const list = addresses(url);
   const wantPre = includePre || isPrerelease(current);
   // Ask every address and keep the NEWEST version: the Firebase copy is a static file that can lag behind the Worker, which is always live.
   const got = await Promise.all(list.map(async (u, i) => {
-    try { return { i, m: parseManifest(await fetchText(u, f, timeoutMs), platform, arch) }; }
+    try { return { i, m: parseManifest(await fetchText(u, f, timeoutMs), platform, arch, portable) }; }
     catch (err) { return { i, err: err && err.name === 'AbortError' ? new Error('The update server did not answer in time.') : err }; }
   }));
   const good = got.filter((g) => g.m);
@@ -161,7 +185,7 @@ async function check({ url, current, platform, arch, includePre = false, fetchFn
     const conflict = hashes.size > 1;
     const newer = compareVersions(m.version, current) > 0 && (wantPre || !m.prerelease);
     const asset = conflict ? null : m.asset;
-    return { ok: true, source: i === 0 ? 'primary' : 'fallback', sources: good.length, conflict, current, latest: m.version, tag: m.tag, prerelease: m.prerelease, newer, date: m.releaseDate, notes: m.notes, releasePage: m.releasePage, asset,
+    return { ok: true, source: i === 0 ? 'primary' : 'fallback', sources: good.length, conflict, current, latest: m.version, tag: m.tag, prerelease: m.prerelease, newer, date: m.releaseDate, notes: m.notes, releasePage: m.releasePage, asset, portable,
       ...(conflict ? { warning: 'The two update servers disagree about this release (different installer checksums). Download is disabled until they match; use the release page.' } : {}) };
   }
   const msg = lastErr && lastErr.message ? lastErr.message : 'Could not check for updates.';
@@ -175,4 +199,4 @@ function shouldAutoCheck({ enabled, lastCheckAt, now = Date.now(), everyMs = CHE
   return !last || now - last >= everyMs || now < last;     // a clock set back also allows a check
 }
 
-module.exports = { SOFTWARE_ID, SOFTWARE_NAME, PRIMARY_URL, FALLBACK_URL, MAX_BYTES, CHECK_EVERY_MS, isSafeHttps, parseVersion, compareVersions, isPrerelease, selectAsset, parseManifest, addresses, check, shouldAutoCheck };
+module.exports = { SOFTWARE_ID, SOFTWARE_NAME, PRIMARY_URL, FALLBACK_URL, MAX_BYTES, CHECK_EVERY_MS, isSafeHttps, parseVersion, compareVersions, isPrerelease, selectAsset, isPortableInstall, parseManifest, addresses, check, shouldAutoCheck };

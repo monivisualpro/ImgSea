@@ -75,7 +75,7 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
         layers = resources.chatGpuLayers(cfg.chatGpuLayers, cfg.vramLimitGB, vramMB, size, info ? info.blockCount : null, cfg.chatCtx);
       }
     } catch { /* keep the configured number */ }
-    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, ctx: cfg.chatCtx, gpuLayers: layers, threads: cfg.threads, nCpuMoe });
+    await llama.ensure({ exe, modelId, model: m.file, mmproj: m.mmproj, imageMinTokens: cfg.chatImageMinTokens, ctx: cfg.chatCtx, gpuLayers: layers, threads: cfg.threads, nCpuMoe });
     return llama.info();
   }
 
@@ -85,7 +85,9 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
 
   async function complete({ reqId, modelId, messages, json, temperature, maxTokens }) {
     if (!Array.isArray(messages) || !messages.length) throw new Error('Nothing to send.');
-    if (llama.state !== 'ready' || (modelId && llama.modelId !== modelId)) await load(modelId || config.get().defaultChatModelId);
+    // A server that was started without the picture reader must not be reused for a message that carries a picture: load() restarts it with the reader.
+    const hasPicture = JSON.stringify(messages).includes('"image_url"');
+    if (llama.state !== 'ready' || (modelId && llama.modelId !== modelId) || (hasPicture && !llama.vision)) await load(modelId || config.get().defaultChatModelId);
     const cfg = config.get();
     const ac = new AbortController();
     requests.set(reqId, ac);

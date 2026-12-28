@@ -595,6 +595,7 @@ export const PromptPage: React.FC = () => {
                   )}
                 </div>
               )}
+              {pics.length > 0 && chatModel?.vision && setup.runtime.state === 'ready' && setup.runtime.modelId === chatModel.id && !setup.runtime.vision && <div className="text-[11px] text-[#FFB547]" data-testid="vision-restart-note">The loaded chat engine was started without its picture reader. It restarts with the reader when you send this message (a few seconds).</div>}
               {pics.length > 0 && chatModel && !chatModel.vision && <div className="text-[11px] text-[#FFB547]">This chat model cannot read pictures. The picture is kept for the image model (Edit), but the assistant will not see it. Choose a model marked "sees pictures" to have it described.</div>}
               {pics.length > 0 && imageModel && !imageModel.tasks.includes('edit') && !imageModel.tasks.includes('img2img') && <div className="text-[11px] text-[#FFB547]">The image model "{imageModel.name}" cannot edit pictures, so a new picture would be drawn. Choose an Edit model (for example FLUX.2 klein or Qwen-Image Edit) in the top bar to change this picture.</div>}
               <div className="relative">

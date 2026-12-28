@@ -40,6 +40,7 @@ function checkAsset(asset, platform) {
 function shouldAutoDownload(r, cfg, dismissed) {
   if (!cfg || cfg.autoDownloadUpdates === false) return false;                 // setting OFF: only the manual Download button
   if (!r || !r.ok || !r.newer || dismissed) return false;                       // nothing newer / "Skip this version"
+  if (r.portable) return false;                                                 // portable copies are updated by hand with the portable ZIP
   if (r.conflict) return false;                                                 // the two servers disagree about the installer
   if (!r.asset || !SHA.test(String(r.asset.sha256 || ''))) return false;        // no published SHA-256
   return true;
@@ -55,6 +56,7 @@ function createInstaller(deps) {
   async function start(asset, version, opts = {}) {
     if (['downloading', 'verifying', 'retrying'].includes(st.state)) return { ok: true, ...st };   // no duplicate downloads
     const v = String(version || '').replace(/[^\w.\-]/g, '_').slice(0, 40);
+    if (opts.auto && ['ready', 'installing'].includes(st.state) && st.version === v) return { ok: true, ...st };   // the hourly re-check must not restart a finished download
     const c = checkAsset(asset, platform);
     if (!c.ok || !v) { st = { state: 'error', error: c.ok ? 'No version given.' : c.error, code: c.code }; emit({ ...st }); return { ok: false, error: st.error, code: st.code }; }
     const dir = path.join(tempRoot, 'imgsea-update', v);

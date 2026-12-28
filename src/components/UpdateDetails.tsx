@@ -22,7 +22,7 @@ const InAppInstall: React.FC<{ info: Newer }> = ({ info }) => {
     return api.onInstallProgress?.((p) => setSt(p));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);   // once: the bridge object is not guaranteed to keep its identity between renders
-  if (!api?.installStart || !info.asset || info.conflict || info.asset.checksumStatus === 'unavailable' || !info.asset.sha256) return null;
+  if (!api?.installStart || info.portable || !info.asset || info.conflict || info.asset.checksumStatus === 'unavailable' || !info.asset.sha256) return null;
   const busy = st.state === 'downloading' || st.state === 'verifying' || st.state === 'retrying';
   return (
     <div className="space-y-1.5 rounded-[10px] border border-line/60 bg-inset/40 p-2" data-testid="update-inapp">
@@ -68,9 +68,17 @@ export const UpdateDetails: React.FC<{ info: Newer; onOpen: (url: string) => voi
         </div>
       )}
       {info.conflict && <div className="text-[#FFB547]" role="alert" data-testid="update-conflict">{info.warning}</div>}
+      {info.portable && (
+        <div className="rounded-[10px] border border-accent/40 bg-inset/40 p-2 text-ink" data-testid="update-portable">
+          You are using the portable version, so it is not installed for you. {a ? 'Download the new portable file, unzip it, and replace the old folder (your pictures and settings are not inside the program folder).' : 'No portable file is listed for this release, so open the download page.'}
+        </div>
+      )}
       <InAppInstall info={info} />
+      {!info.portable && a && !info.conflict && (a.checksumStatus === 'unavailable' || !a.sha256) && (
+        <div className="text-[#FFB547]" data-testid="update-no-auto">This release has no published checksum (SHA256SUMS), so the app cannot download it by itself. Use "Download in browser".</div>
+      )}
       <div className="flex flex-wrap gap-2 pt-1">
-        {a ? <Button size="sm" variant="primary" data-testid="update-download" onClick={() => onOpen(a.url)}><Download size={13} /> Download in browser</Button>
+        {a ? <Button size="sm" variant="primary" data-testid="update-download" onClick={() => onOpen(a.url)}><Download size={13} /> {info.portable ? 'Download portable ZIP' : 'Download in browser'}</Button>
           : info.releasePage ? <Button size="sm" variant="primary" data-testid="update-download" onClick={() => onOpen(info.releasePage)}><Download size={13} /> Open the download page</Button> : null}
         {info.releasePage && <Button size="sm" data-testid="update-page" onClick={() => onOpen(info.releasePage)}><ExternalLink size={13} /> View Release Notes</Button>}
         {onSkip && <Button size="sm" data-testid="update-skip" onClick={onSkip}>Skip this version</Button>}

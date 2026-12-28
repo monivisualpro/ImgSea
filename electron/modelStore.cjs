@@ -54,7 +54,7 @@ async function listingsFor(model, choices, token) {
 async function inspect(model, choices, token, root) {
   const repos = new Set();
   for (const spec of Object.values(model.components)) {
-    if (spec.url) continue;
+    if (spec.url || cat.isExternal(spec)) continue;
     repos.add(spec.repo);
     for (const q of spec.quants || []) if (q.repo) repos.add(q.repo);
   }

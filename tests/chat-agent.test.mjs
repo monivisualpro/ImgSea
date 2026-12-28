@@ -62,6 +62,16 @@ test('pictures go to the model only when it can see; otherwise a note', () => {
   const b = toApiMessages('sys', msgs, false);
   assert.equal(typeof b[1].content, 'string'); assert.match(b[1].content, /cannot see pictures/);
 });
+test('a picture-capable chat model is never told it cannot see, and the payload keeps data URLs + the question', () => {
+  const msgs = [{ id: '1', role: 'user', content: 'what angle is this?', createdAt: '', images: ['data:image/png;base64,QUJD', 'data:image/jpeg;base64,REVG'] }];
+  const sys = buildSystem({ model: null, skills: [], chosen: [], canSeePictures: true, hasPictures: true });
+  assert.doesNotMatch(sys, /cannot see pictures|cannot view/i);
+  const a = toApiMessages(sys, msgs, true);
+  const parts = a[1].content;
+  assert.deepEqual(parts[0], { type: 'text', text: 'what angle is this?' });
+  assert.deepEqual(parts.slice(1).map((x) => x.image_url.url), ['data:image/png;base64,QUJD', 'data:image/jpeg;base64,REVG']);
+  assert.match(buildSystem({ model: null, skills: [], chosen: [], canSeePictures: false, hasPictures: true }), /cannot see pictures/);
+});
 test('assistant cards are sent back so follow-ups can edit them; errored messages are skipped', () => {
   const m = [
     { id: '1', role: 'assistant', content: 'ok', createdAt: '', images: [], card: { title: 't', prompt: 'P', negative: '', target: 'create' } },

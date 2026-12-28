@@ -354,6 +354,7 @@ function registerIpc() {
   });
   handle('app:update-install-start', async () => {
     if (!lastUpdate || !lastUpdate.ok || !lastUpdate.newer || lastUpdate.conflict) return { ok: false, error: 'Check for updates first.' };
+    if (lastUpdate.portable) return { ok: false, error: 'This is the portable version. Download the new portable ZIP and replace the old folder.' };
     return installer.start(lastUpdate.asset, lastUpdate.latest);
   });
   handle('app:update-install-cancel', () => installer.cancel());
@@ -364,7 +365,7 @@ function registerIpc() {
   });
   const runUpdateCheck = async () => {
     const c = config.get();
-    const r = await updates.check({ url: c.updateUrl, current: app.getVersion(), platform: process.platform, arch: process.arch, includePre: c.updatePrerelease });
+    const r = await updates.check({ url: c.updateUrl, current: app.getVersion(), platform: process.platform, arch: process.arch, includePre: c.updatePrerelease, portable: updates.isPortableInstall({ platform: process.platform, env: process.env, execPath: process.execPath, isPackaged: app.isPackaged }) });
     if (r.ok) { config.patch({ lastUpdateCheckAt: Date.now() }); lastUpdate = r; }
     const dismissed = r.ok && r.newer && c.dismissedUpdateVersion === r.latest;
     if (r.ok) maybeAutoDownload(r, c, dismissed);

@@ -12,8 +12,6 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-111d30?style=flat-square)
 ![Works offline](https://img.shields.io/badge/works-offline-111d30?style=flat-square)
 
-[MIT licence](LICENSE) · [Third-party licences](THIRD_PARTY_LICENSES.md) · [Apache-2.0 text](THIRD_PARTY_LICENSES.md#apache-license-20-full-text)
-
 [**Download the latest release**](https://github.com/monivisualpro/ImgSea/releases/latest) · [All releases](https://github.com/monivisualpro/ImgSea/releases) · [User guide (PDF)](docs/SOFTWARE_GUIDE.pdf) · [User guide (Markdown)](docs/SOFTWARE_GUIDE.md)
 
 [![ImgSea Prompt tab: chat, picture cards and the gallery side panel](docs/images/prompt-tab.jpg)](docs/images/prompt-tab.jpg)

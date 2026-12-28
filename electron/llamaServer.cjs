@@ -21,10 +21,14 @@ function freePort() {
 }
 
 /** Command line for llama-server. Pure, unit tested. */
-function buildArgs({ model, mmproj, port, ctx = 8192, gpuLayers = 999, threads = 0, nCpuMoe = 0 }) {
+function buildArgs({ model, mmproj, port, ctx = 8192, gpuLayers = 999, threads = 0, nCpuMoe = 0, imageMinTokens = 0 }) {
   if (!model) throw new Error('No chat model file was given.');
   const args = ['-m', model, '--host', '127.0.0.1', '--port', String(port), '-c', String(Math.max(512, Math.round(ctx))), '-ngl', String(Math.max(0, Math.round(gpuLayers))), '--jinja', '-np', '1', '--no-webui'];
-  if (mmproj) args.push('--mmproj', mmproj);
+  if (mmproj) {
+    args.push('--mmproj', mmproj);
+    // Qwen-VL / Qwen3.5 style models read small pictures badly with the default token budget; the llama.cpp web page uses more.
+    if (imageMinTokens > 0) args.push('--image-min-tokens', String(Math.round(imageMinTokens)));
+  }
   if (threads > 0) args.push('-t', String(Math.round(threads)));
   if (nCpuMoe > 0) args.push('--n-cpu-moe', String(Math.round(nCpuMoe)));   // mixture-of-experts: experts of the first N layers stay in RAM
   return args;
@@ -84,6 +88,8 @@ class LlamaServer {
   emit(evt) { this.emitFn(evt); }
   setState(state, extra = {}) { this.state = state; this.emit({ type: 'runtime', state, modelId: this.modelId, ...extra }); }
   info() { return { state: this.state, modelId: this.modelId, vision: this.vision, busy: this.busy, error: this.error, port: this.port }; }
+  /** Debug view: the exact command line of the running server and what it printed about the picture reader. */
+  debugInfo() { return { args: this.lastArgs || [], vision: this.vision, mmprojLines: String(this.log || '').split(/\r?\n/).filter((l) => /mmproj|mtmd|clip_model|multimodal|image[-_]min/i.test(l)).slice(-8) }; }
 
   clearIdle() { if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; } }
   armIdle() {
@@ -97,11 +103,18 @@ class LlamaServer {
    * Resolves when /health says the model is loaded.
    */
   async ensure(spec) {
-    const signature = JSON.stringify([spec.exe, spec.model, spec.mmproj || '', spec.ctx, spec.gpuLayers, spec.threads || 0, spec.nCpuMoe || 0]);
+    const signature = JSON.stringify([spec.exe, spec.model, spec.mmproj || '', spec.ctx, spec.gpuLayers, spec.threads || 0, spec.nCpuMoe || 0, spec.imageMinTokens || 0]);
     if (this.state === 'ready' && this.signature === signature && this.proc) { this.armIdle(); return this.info(); }
     if (this.starting) { await this.starting.catch(() => {}); return this.ensure(spec); }
     this.starting = this.startNew(spec, signature);
-    try { return await this.starting; } finally { this.starting = null; }
+    try { return await this.starting; }
+    catch (err) {
+      // An older llama-server does not know --image-min-tokens and exits at once: start again without it (pictures still work).
+      if (spec.imageMinTokens && spec.mmproj && /image-min-tokens|unknown argument|invalid argument|unrecognized/i.test(`${this.log}\n${err && err.message}`)) {
+        return this.ensure({ ...spec, imageMinTokens: 0 });
+      }
+      throw err;
+    } finally { this.starting = null; }
   }
 
   async startNew(spec, signature) {
@@ -113,6 +126,8 @@ class LlamaServer {
     this.setState('loading');
     const port = await freePort();
     const args = [...this.prefixArgs, ...buildArgs({ ...spec, port })];
+    this.lastArgs = [spec.exe, ...args];
+    if (process.env.IMGSEA_DEBUG || process.env.NODE_ENV === 'development') console.log('[llama-server] start:', this.lastArgs.map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' '));
     const cmd = this.command || spec.exe;
     let proc;
     try {
@@ -183,6 +198,7 @@ class LlamaServer {
   async chat(body, { signal, onDelta } = {}) {
     if (this.state !== 'ready' || !this.port) throw new Error('The chat model is not loaded.');
     if (this.busy) throw new Error('The chat model is still answering another message.');
+    if (!this.vision && JSON.stringify(body.messages || []).includes('"image_url"')) throw new Error('The chat model is running without its picture reader (mmproj), so it cannot see the attached picture. Choose a model marked "Sees pictures" or add its picture-reader file, then send again.');
     this.busy = true;
     this.clearIdle();
     const ac = new AbortController();

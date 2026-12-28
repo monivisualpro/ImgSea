@@ -64,6 +64,7 @@ function findModels(models, files, skip = new Set()) {
     if (skip.has(model.id)) continue;
     const parts = []; const optionalOff = {}; let ok = true;
     for (const [key, spec] of Object.entries(model.components || {})) {
+      if (require('./catalog.cjs').isExternal(spec)) continue;   // e.g. the prompt upsampler: never needed to recognise or run the model
       let hit = null;
       if (spec.kind === 'tokenizer' || /^tokenizer\//.test(spec.file || '')) {
         const who = norm(String(model.id).split('-')[0]);

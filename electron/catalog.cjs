@@ -28,6 +28,18 @@ const COMPONENT_FLAGS = {
   tokenizer: '--tokenizer',
 };
 
+/**
+ * Files a model description may list that the image engine (sd-cli / sd-server) never receives, for example the 9B
+ * "prompt upsampler" (a text-rewriting LLM). They are valid in a manifest, are never downloaded with the model, never
+ * become a command-line flag, and never make the model count as incomplete. The Prompt tab's chat model does that job.
+ */
+const EXTERNAL_KINDS = new Set(['prompt_upsampler']);
+const isExternal = (spec) => Boolean(spec && EXTERNAL_KINDS.has(spec.kind));
+/** The external (manual) files of a model: [{key, kind, label, repo, file, gb}]. */
+function externalAssets(model) {
+  return Object.entries((model && model.components) || {}).filter(([, s]) => isExternal(s)).map(([key, s]) => ({ key, kind: s.kind, label: s.label || key, repo: s.repo || '', file: s.file || '', gb: s.gb || 0 }));
+}
+
 /** Stable CLI order: matters only for readability in logs. */
 const COMPONENT_ORDER = ['model', 'diffusion', 'vae', 'llm', 'llm_vision', 'clip_l', 'clip_g', 't5xxl', 'tokenizer'];
 
@@ -60,7 +72,7 @@ function validateCatalog(cat = catalog) {
     const comps = m.components || {};
     if (!comps.diffusion && !comps.model) problems.push(`${m.id}: needs a "diffusion" or "model" component`);
     for (const [key, c] of Object.entries(comps)) {
-      if (!COMPONENT_FLAGS[c.kind]) problems.push(`${m.id}.${key}: unknown kind ${c.kind}`);
+      if (!COMPONENT_FLAGS[c.kind] && !EXTERNAL_KINDS.has(c.kind)) problems.push(`${m.id}.${key}: unknown kind ${c.kind}`);
       if (!c.repo && !c.url) problems.push(`${m.id}.${key}: missing repo`);
       if (c.url && !/^https:\/\/[^\s]+$/i.test(String(c.url))) problems.push(`${m.id}.${key}: url must start with https://`);
       if (!c.file && !(Array.isArray(c.quants) && c.quants.length)) problems.push(`${m.id}.${key}: needs "file" or "quants"`);
@@ -174,7 +186,7 @@ function resolutionError(code, spec, available, repo) {
 function reposFor(model, choices = {}) {
   const repos = new Set();
   for (const [key, spec] of Object.entries(model.components || {})) {
-    if (spec.url) continue;
+    if (spec.url || isExternal(spec)) continue;
     if (spec.optional && choices.optional && choices.optional[key] === false) continue;
     const quant = (spec.quants || []).find((q) => q.id === (choices.quants && choices.quants[key] || spec.default));
     repos.add((quant && quant.repo) || spec.repo);
@@ -189,6 +201,7 @@ function reposFor(model, choices = {}) {
 function buildPlan(model, choices = {}, trees = {}) {
   const files = [];
   for (const [key, spec] of Object.entries(model.components || {})) {
+    if (isExternal(spec)) continue;
     if (spec.optional && choices.optional && choices.optional[key] === false) continue;
     const hit = resolveComponent(spec, choices.quants && choices.quants[key], trees);
     files.push({
@@ -211,6 +224,7 @@ function buildPlan(model, choices = {}, trees = {}) {
 function describeOptions(model, trees = {}) {
   const out = {};
   for (const [key, spec] of Object.entries(model.components || {})) {
+    if (isExternal(spec)) continue;
     if (spec.url) { out[key] = { label: spec.label, optional: Boolean(spec.optional), fixed: true, gb: spec.gb, available: null, options: [] }; continue; }
     if (spec.file) {
       const tree = trees[spec.repo];
@@ -242,7 +256,7 @@ function describeOptions(model, trees = {}) {
 function buildServerArgs(model, paths, opts) {
   const args = ['--listen-ip', '127.0.0.1', '--listen-port', String(opts.port)];
   if (opts.loraDir) args.push('--lora-model-dir', opts.loraDir);   // LoRA files are found here (the shared loras folder)
-  const keys = Object.keys(paths).sort((a, b) => COMPONENT_ORDER.indexOf(model.components[a].kind) - COMPONENT_ORDER.indexOf(model.components[b].kind));
+  const keys = Object.keys(paths).filter((k) => model.components[k] && COMPONENT_FLAGS[model.components[k].kind]).sort((a, b) => COMPONENT_ORDER.indexOf(model.components[a].kind) - COMPONENT_ORDER.indexOf(model.components[b].kind));
   for (const key of keys) {
     const kind = model.components[key].kind;
     args.push(COMPONENT_FLAGS[kind], paths[key]);
@@ -422,7 +436,7 @@ function estimateFit(model, plannedGB, hw) {
 function sumComponentGB(model) {
   let sum = 0;
   for (const spec of Object.values(model.components || {})) {
-    if (spec.optional) continue;
+    if (spec.optional || isExternal(spec)) continue;
     if (spec.file) sum += spec.gb || 0;
     else {
       const q = (spec.quants || []).find((x) => x.id === spec.default) || (spec.quants || [])[0];
@@ -454,6 +468,9 @@ function parseProgressLine(line) {
 module.exports = {
   catalog,
   COMPONENT_FLAGS,
+  EXTERNAL_KINDS,
+  isExternal,
+  externalAssets,
   allModels,
   setUserModels,
   loadUserCatalog,
