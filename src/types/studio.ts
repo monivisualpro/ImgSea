@@ -78,7 +78,7 @@ export interface AppSettings {
   idleMinutes: number; engineChannel: 'tested' | 'latest'; customServerPath: string; customModels: unknown[];
   lastModelId: string; threads: number; acknowledgedNotice: boolean; hasToken: boolean; updateUrl?: string; updateOnStart?: boolean; updatePrerelease?: boolean; autoDownloadUpdates?: boolean; vramLimitGB?: number; dismissedUpdateVersion?: string;
   chatModels: { id: string; name: string; file: string; mmproj: string }[]; skillsFolders: string[]; hiddenSkills: string[]; chatSessionsPath: string; chatAutoGenerate: 'ask' | 'auto'; chatMemory: 'one' | 'both';
-  chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; chatImageMinTokens?: number; customLlamaPath: string; defaultChatModelId: string; chatSystemPrompt: string;
+  chatCtx: number; chatTemp: number; chatTopP: number; chatMaxTokens: number; chatGpuLayers: number; chatImageMinTokens?: number; customLlamaPath: string; defaultChatModelId: string; upsamplerModelId?: string; upsamplerByModel?: Record<string, string>; chatSystemPrompt: string;
 }
 
 export interface GalleryItem {

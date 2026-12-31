@@ -41,6 +41,8 @@ const DEFAULTS = {
   chatGpuLayers: 99,
   customLlamaPath: '',
   defaultChatModelId: '',
+  upsamplerByModel: {},   // image model id -> chat model id (overrides the default upsampler for that image model)
+  upsamplerModelId: '',   // chat model used as the FLUX prompt upsampler (Create tab switch)
   chatSystemPrompt: '',
 };
 
@@ -68,7 +70,11 @@ class Config {
     for (const [k, lo, hi] of [['downloadLimitBps', 0, 1e10], ['idleMinutes', 0, 24 * 60], ['threads', 0, 256]]) {
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) d[k] = Math.max(lo, Math.min(hi, Math.round(p[k])));
     }
-    ['chatSessionsPath', 'customLlamaPath', 'defaultChatModelId'].forEach(str);
+    ['chatSessionsPath', 'customLlamaPath', 'defaultChatModelId', 'upsamplerModelId'].forEach(str);
+    if (p.upsamplerByModel && typeof p.upsamplerByModel === 'object' && !Array.isArray(p.upsamplerByModel)) {
+      const m = {}; for (const [k, v] of Object.entries(p.upsamplerByModel).slice(0, 200)) if (typeof k === 'string' && k && typeof v === 'string' && v.trim()) m[k.slice(0, 200)] = v.trim().slice(0, 200);
+      d.upsamplerByModel = m;
+    }
     if (typeof p.chatSystemPrompt === 'string') d.chatSystemPrompt = p.chatSystemPrompt.slice(0, 4000);
     if (['ask', 'auto'].includes(p.chatAutoGenerate)) d.chatAutoGenerate = p.chatAutoGenerate;
     if (['one', 'both'].includes(p.chatMemory)) d.chatMemory = p.chatMemory;

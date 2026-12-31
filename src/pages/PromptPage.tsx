@@ -259,6 +259,34 @@ export const PromptPage: React.FC = () => {
     }
     setBusy(true);
     if (!chatModel) return;
+    // A prompt-upsampler model (e.g. the FLUX Klein "pup") only writes the finished caption and cannot follow the card format,
+    // so it goes through the official upsampler request and the caption becomes the card that is drawn.
+    const isUpsampler = chatModel.id === settings?.upsamplerModelId || Object.values(settings?.upsamplerByModel || {}).includes(chatModel.id);
+    if (isUpsampler) {
+      const reqUp = newId(); reqRef.current = reqUp;
+      setLoadingModel(setup.runtime.state !== 'ready' || setup.runtime.modelId !== chatModel.id);
+      try {
+        const sz = shapeSize(cur);
+        const pictures = editing === 'attached' ? userMsg.images : [];
+        const r = await studio.chat.upsample({ reqId: reqUp, modelId: chatModel.id, prompt: text || 'Improve this picture', images: pictures, ...(sz ? { width: sz.width, height: sz.height } : {}) });
+        setLoadingModel(false);
+        if (!r.ok || !r.text) {
+          if (r.aborted) return;
+          const why = friendlyChatError(r.error || 'The prompt upsampler did not answer.');
+          setError(why);
+          update((x) => ({ ...x, messages: [...x.messages, { id: newId(), role: 'assistant', content: '', createdAt: new Date().toISOString(), images: [], error: why }] }));
+          return;
+        }
+        const card: PromptCard = { title: (text || 'Picture').slice(0, 40), prompt: r.text, negative: '', target: editing ? 'edit' : 'create', ...(sz && !editing ? { width: sz.width, height: sz.height } : {}), ...(restyleNow ? { restyle: restyleStrength } : {}) };
+        const msg: ChatMessage = { id: newId(), role: 'assistant', content: r.text, createdAt: new Date().toISOString(), images: [], card, ...(editing ? { editFrom: editing === 'attached' ? 'attached' : prevResult } : {}) };
+        cur = update((x) => ({ ...x, messages: [...x.messages, msg] }));
+        if (mode === 'agent' && autoMode && !blockReason(card, cur)) void runGenerate(card, msg.id, cur);
+      } catch (e) {
+        setLoadingModel(false);
+        setError(friendlyChatError(e instanceof Error ? e.message : String(e)));
+      } finally { setBusy(false); setStream(''); reqRef.current = ''; void setup.refresh(); }
+      return;
+    }
     const reqId = newId();
     reqRef.current = reqId;
     const canSee = chatModel.vision;

@@ -13,6 +13,7 @@ const chatModels = require('./chatModels.cjs');
 const chatStore = require('./chatStore.cjs');
 const skills = require('./skills.cjs');
 const store = require('./modelStore.cjs');
+const upsampler = require('./upsampler.cjs');
 
 function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot, customModels, send, hardware, imageServer, bundledSkillsDir, llamaServerOptions }) {
   const engine = new LlamaEngineManager({ root: chatEngineRoot ? chatEngineRoot() : path.join(userData, 'chat-engine'), maxBytesPerSec: config.get().downloadLimitBps, emit: (e) => send('chat:engine-progress', e) });
@@ -83,7 +84,7 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
   /** Called before an image is generated (main.cjs) so the two never fight over VRAM. */
   async function freeForImage() { if (config.get().chatMemory === 'one' && llama.state !== 'stopped' && !llama.busy) await llama.stop('image'); }
 
-  async function complete({ reqId, modelId, messages, json, temperature, maxTokens }) {
+  async function complete({ reqId, modelId, messages, json, temperature, maxTokens, extraBody }) {
     if (!Array.isArray(messages) || !messages.length) throw new Error('Nothing to send.');
     // A server that was started without the picture reader must not be reused for a message that carries a picture: load() restarts it with the reader.
     const hasPicture = JSON.stringify(messages).includes('"image_url"');
@@ -93,6 +94,7 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
     requests.set(reqId, ac);
     try {
       const body = { messages, temperature: temperature ?? cfg.chatTemp, top_p: cfg.chatTopP, max_tokens: maxTokens || cfg.chatMaxTokens };
+      if (extraBody && typeof extraBody === 'object') Object.assign(body, extraBody);
       if (json) body.response_format = json === true ? { type: 'json_object' } : json;
       const r = await llama.chat(body, { signal: ac.signal, onDelta: (t) => send('chat:delta', { reqId, text: t }) });
       return { ok: true, text: r.text, finishReason: r.finishReason, usage: r.usage };
@@ -100,6 +102,23 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
       if (err.aborted) return { ok: false, aborted: true, error: 'Stopped.' };
       throw err;
     } finally { requests.delete(reqId); }
+  }
+  /**
+   * Expands a short prompt with the prompt-upsampler model (a chat model the owner picked). Returns {ok, text, mode} or {ok:false, error}.
+   * The model is unloaded afterwards when the chat memory setting is "one at a time", so the picture model gets its memory back.
+   */
+  async function upsample({ reqId = `up-${Date.now()}`, modelId, prompt, images, width, height }) {
+    const id = modelId || config.get().upsamplerModelId;
+    if (!id) return { ok: false, error: 'Choose a prompt-upsampler model first (Models page, Chat models: "Use as prompt upsampler").' };
+    let req;
+    try { req = upsampler.buildRequest({ prompt, images, width, height }); } catch (e) { return { ok: false, error: e.message }; }
+    try {
+      const r = await complete({ reqId, modelId: id, messages: req.messages, temperature: 0, maxTokens: req.params.max_tokens, extraBody: req.params });
+      if (!r.ok) return r;
+      const text = upsampler.cleanCaption(r.text);
+      if (!text) return { ok: false, error: 'The upsampler returned nothing. Try again, or turn the switch off.' };
+      return { ok: true, text, mode: req.mode };
+    } finally { await freeForImage().catch(() => {}); }
   }
   const cancel = (reqId) => { const a = requests.get(reqId); if (a) { a.abort(); return true; } return false; };
 
@@ -144,7 +163,7 @@ function createChat({ config, userData, modelsRoot, sessionsRoot, chatEngineRoot
   /** The renderer gets everything except nothing secret; bodies are needed to inject them into the prompt. */
 
   return {
-    engine, llama, exePath, status, listModels, load, unload, freeForImage, complete, cancel, downloadModel, pauseModel, removeModel, addLocal, removeLocal,
+    engine, llama, exePath, status, listModels, load, unload, freeForImage, complete, upsample, cancel, downloadModel, pauseModel, removeModel, addLocal, removeLocal,
     sessions: {
       list: (q) => chatStore.list(sessionsDir(), { query: q }), get: (id) => chatStore.get(sessionsDir(), id), save: (s) => chatStore.save(sessionsDir(), s),
       remove: (id) => chatStore.remove(sessionsDir(), id), markdown: async (id) => { const s = await chatStore.get(sessionsDir(), id); return s ? chatStore.toMarkdown(s) : ''; }, dir: sessionsDir,

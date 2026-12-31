@@ -44,7 +44,7 @@ const mk=(path)=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:mk(path
   if(path.endsWith('models.layoutUndo')){window.__layout={pending:6,savedBytes:1e9,movedBytes:2e9,models:2,canUndo:false};return Promise.resolve({ok:true,restored:6});}
   if(path.endsWith('models.onLayoutProgress'))return ()=>{};
   if(path.endsWith('engine.status'))return Promise.resolve({server:{state:'stopped'},hasEngine:true,installed:{tag:'x',variant:'cpu',variantLabel:'CPU',dir:'',installedAt:''},recommended:[],running:null});
-  if(path.endsWith('settings.get')||path.endsWith('settings.patch')){const S=window.__settings=window.__settings||{acknowledgedNotice:true,chatAutoGenerate:'ask',chatMemory:'one',chatCtx:8192,chatTemp:.7,chatTopP:.9,chatMaxTokens:1536,chatGpuLayers:99,chatSystemPrompt:'',chatSessionsPath:'',customLlamaPath:'',skillsFolders:[],chatModels:[],defaultChatModelId:'',lastModelId:'m1'};if(path.endsWith('patch')&&a[0])Object.assign(S,a[0]);return Promise.resolve({...S});}
+  if(path.endsWith('settings.get')||path.endsWith('settings.patch')){const S=window.__settings=window.__settings||{acknowledgedNotice:true,chatAutoGenerate:'ask',chatMemory:'one',chatCtx:8192,chatTemp:.7,chatTopP:.9,chatMaxTokens:1536,chatGpuLayers:99,chatSystemPrompt:'',chatSessionsPath:'',customLlamaPath:'',skillsFolders:[],chatModels:[],defaultChatModelId:'',upsamplerModelId:'',lastModelId:'m1'};if(path.endsWith('patch')&&a[0])Object.assign(S,a[0]);return Promise.resolve({...S});}
   if(path.endsWith('server.diagnostics'))return Promise.resolve({backend:'unknown'});
   if(path.endsWith('fonts.list'))return Promise.resolve([]);
   if(path.endsWith('gallery.list'))return Promise.resolve({ok:true,items:window.__gallery||[],total:(window.__gallery||[]).length});
@@ -65,6 +65,7 @@ const mk=(path)=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:mk(path
     if(f==='load'){C.loaded={state:'ready',modelId:a[0],vision:true,busy:false,error:''};return Promise.resolve({ok:true,runtime:C.loaded});}
     if(f==='unload'){C.loaded={state:'stopped',modelId:null,vision:false,busy:false,error:''};return Promise.resolve({ok:true,runtime:C.loaded});}
     if(f==='freeVram'){C.loaded={state:'stopped',modelId:null,vision:false,busy:false,error:''};return Promise.resolve({ok:true});}
+    if(f==='upsample'){const r=a[0]||{};C.upsampled=(C.upsampled||[]);C.upsampled.push(r);if(C.upsampleFail)return Promise.resolve({ok:false,error:'The upsampler is not loaded.'});return Promise.resolve({ok:true,mode:(r.images&&r.images.length)?'i2i':'t2i',text:'Studio photograph, '+r.prompt+', soft light, 50mm lens, shallow depth of field.'});}
     if(f==='cancel'){C.cancelled=true;return Promise.resolve(true);}
     if(f==='onDelta'){window.__deltaCb=a[0];return ()=>{};}
     if(/^on[A-Z]/.test(f))return ()=>{};

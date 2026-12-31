@@ -532,6 +532,7 @@ function registerIpc() {
   handle('chat:unload', async () => ({ ok: true, runtime: await chat.unload() }));
   handle('chat:runtime', () => chat.llama.info());
   handle('chat:complete', (req) => chat.complete(req));
+  handle('chat:upsample', (req) => chat.upsample(req || {}));
   handle('chat:cancel', (reqId) => chat.cancel(reqId));
   // Header button "Unload all models": stops a drawing in progress, any upscale, and every model process (image + chat) so the GPU memory is free.
   handle('models:unload-all', async () => {

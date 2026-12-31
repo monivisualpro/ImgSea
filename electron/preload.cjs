@@ -61,7 +61,7 @@ contextBridge.exposeInMainWorld('studio', {
     engineLocate: call('chat:engine-locate'), engineLinks: call('chat:engine-links'), engineClearCustom: call('chat:engine-clear-custom'),
     models: call('chat:models'), modelDownload: call('chat:model-download'), modelPause: call('chat:model-pause'), modelRemove: call('chat:model-remove'),
     modelLocate: call('chat:model-locate'), modelRemoveLocal: call('chat:model-remove-local'),
-    load: call('chat:load'), unload: call('chat:unload'), runtime: call('chat:runtime'), complete: call('chat:complete'), cancel: call('chat:cancel'), freeVram: call('chat:free-vram'),
+    load: call('chat:load'), unload: call('chat:unload'), runtime: call('chat:runtime'), complete: call('chat:complete'), upsample: call('chat:upsample'), cancel: call('chat:cancel'), freeVram: call('chat:free-vram'),
     sessionsList: call('chat:sessions-list'), sessionsGet: call('chat:sessions-get'), sessionsSave: call('chat:sessions-save'), sessionsRemove: call('chat:sessions-remove'),
     sessionsExport: call('chat:sessions-export'), sessionsFolder: call('chat:sessions-folder'), sessionsReveal: call('chat:sessions-reveal'),
     skillsList: call('chat:skills-list'), skillsSave: call('chat:skills-save'), skillsRemove: call('chat:skills-remove'), skillsHide: call('chat:skills-hide'), skillsRestore: call('chat:skills-restore'), skillsAddFolder: call('chat:skills-add-folder'),

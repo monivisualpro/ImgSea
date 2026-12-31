@@ -5,6 +5,7 @@ import { useStudio } from '../state/StudioContext';
 import { studio, imageUrl } from '../services/studio';
 import { Button, Card, Chip, Field, ProgressBar, Slider, inputCls, cx, Modal } from '../components/ui';
 import { ImageInput, type InputImage } from '../components/ImageInput';
+import { UpsampleDialog, type UpsampleInput } from '../components/UpsampleDialog';
 import { RefHelper } from '../components/RefHelper';
 import { PromptHelpers } from '../components/PromptHelpers';
 import { STYLE_MAX } from '../services/styleRef';
@@ -58,6 +59,7 @@ const STAGE_TEXT: Record<string, string> = {
   decoding: 'Finishing up…',
 };
 
+const initialUpsample = (): boolean => { try { return localStorage.getItem('studio.upsample') === '1'; } catch { return false; } };
 const initialPrompt = (): string => { try { return localStorage.getItem('studio.prompt') || ''; } catch { return ''; } };
 
 /** Pick an existing gallery image as the input. */
@@ -94,6 +96,8 @@ export const CreatePage: React.FC = () => {
   const [structImgs, setStructImgs] = useState<InputImage[]>([]);   // one picture whose line layout the result should follow
   const [kind, setKind] = useState<'restyle' | 'edit' | 'area' | 'expand'>('restyle');
   const [prompt, setPrompt] = useState(initialPrompt);
+  const [upOn, setUpOn] = useState(initialUpsample);
+  const [upJob, setUpJob] = useState<{ input: UpsampleInput; params: GenParams } | null>(null);
   const [negative, setNegative] = useState('');
   const [aspect, setAspect] = useState('1:1');
   const [base, setBase] = useState(1024);
@@ -249,8 +253,31 @@ export const CreatePage: React.FC = () => {
     const id = g.getImageData(0, 0, w, h); id.data.set(edgesToLineDrawing(id.data, w, h)); g.putImageData(id, 0, 0);
     return c.toDataURL('image/png');
   };
+  const [chatReady, setChatReady] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => { if (!studio) return; let off = false; studio.chat.models().then(r => { if (!off) setChatReady((r.ready || []).map(m => ({ id: m.id, name: m.name }))); }).catch(() => {}); return () => { off = true; }; }, [settings?.upsamplerModelId]);
+  const upDefault = settings?.upsamplerModelId || '';
+  const upPick = (model && settings?.upsamplerByModel?.[model.id]) || '';
+  const upModel = upPick && chatReady.some(c => c.id === upPick) ? upPick : upDefault;
+  const upName = chatReady.find(c => c.id === upModel)?.name || '';
+  const setUpPick = (id: string) => { if (!model) return; const m = { ...(settings?.upsamplerByModel || {}) }; if (id) m[model.id] = id; else delete m[model.id]; void patchSettings({ upsamplerByModel: m }); };
+  const upsampling = upOn && Boolean(upModel);
+  const draw = async (params: GenParams) => {
+    if (!model) return;
+    clearResults();
+    try { setHistory(h => addPrompt(h, prompt, negative)); if (params.prompt !== prompt.trim()) toast(`Prompt used: ${params.prompt.slice(0, 160)}`, 'info'); await generate(model.id, params); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not start.', 'error'); }
+  };
   const submit = async () => {
     if (!model || blocker || gen.running) return;
+    if (upsampling) {
+      // The upsampler writes first and the person sees it before anything is drawn.
+      try {
+        const params = await buildParams();
+        const withPics = mode === 'edit' && tab === 'i2i' ? (params.refImages || []) : [];
+        setUpJob({ input: { prompt: params.prompt, images: withPics, width, height }, params });
+      } catch (e) { toast(e instanceof Error ? e.message : 'Could not prepare the images.', 'error'); }
+      return;
+    }
     clearResults();
     try { const params = await buildParams(); setHistory(h => addPrompt(h, prompt, negative)); if (params.prompt !== prompt.trim()) toast(`Prompt used: ${params.prompt.slice(0, 160)}`, 'info'); await generate(model.id, params); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not prepare the images.', 'error'); }
@@ -347,6 +374,18 @@ export const CreatePage: React.FC = () => {
         <Field label={mode === 'edit' && tab === 'i2i' ? 'Instruction' : kind === 'area' && tab === 'i2i' ? 'What should appear in the painted area?' : kind === 'expand' && tab === 'i2i' ? 'What should the new area contain?' : 'Prompt'} right={<button className="text-[11px] text-faint hover:text-accent" onClick={() => setPrompt(EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)])}>Example</button>}>
           <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={5} placeholder={mode === 'edit' && tab === 'i2i' ? 'What should change?' : 'Describe the image you want…'} className={cx(inputCls, 'resize-y leading-relaxed')} />
           <PromptHelpers prompt={prompt} setPrompt={setPrompt} />
+          <div className="rounded-[10px] border border-line/70 bg-inset p-2 space-y-1" data-testid="upsample-box">
+            <label className="flex items-center gap-2 text-[11px] text-ink font-semibold"><input type="checkbox" data-testid="upsample-switch" checked={upOn} disabled={!upModel} onChange={e => { setUpOn(e.target.checked); try { localStorage.setItem('studio.upsample', e.target.checked ? '1' : '0'); } catch { /* storage unavailable */ } }} />Prompt upsampler: write a detailed prompt before drawing</label>
+            {chatReady.length > 0 && model && (
+              <label className="flex items-center gap-2 text-[11px] text-dim">Upsampler for {model.name}
+                <select value={upPick} onChange={e => setUpPick(e.target.value)} aria-label={`Prompt upsampler model for ${model.name}`} data-testid="upsample-model" className={inputCls + ' !py-1 !text-[11px] flex-1 min-w-0'}>
+                  <option value="">{upDefault ? `Default (${chatReady.find(c => c.id === upDefault)?.name || upDefault})` : 'None chosen'}</option>
+                  {chatReady.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
+            <div className="text-[11px] text-dim leading-relaxed">{upModel ? 'When you press Generate, the upsampler expands your short prompt first and shows it to you. Nothing is drawn until you accept it.' : 'Pick the upsampler on the Models page: Chat models, then "Use as prompt upsampler" on the FLUX Klein prompt-upsampler file.'}</div>
+          </div>
           {promptScripts(prompt).length > 0 && <div className="text-[11px] text-dim leading-relaxed rounded-[10px] border border-line/70 bg-inset p-2" data-testid="script-hint">Your prompt contains {promptScripts(prompt).join(', ')} text. Image models often misspell or ignore these letters. For exact words, make the picture without the text, then open it and choose <b className="text-ink">Add text (poster / thumbnail)</b>: the app draws Hindi, Urdu, Arabic and English itself.</div>}
           {tab === 'i2i' && mode === 'edit' && (
             <details className="rounded-[12px] bg-inset border border-line/70 p-3" data-testid="camera-box" open>
@@ -473,6 +512,10 @@ export const CreatePage: React.FC = () => {
             <Button variant="warn" size="sm" onClick={() => setPage('settings')}>Install engine</Button>
           </Card>
         )}
+        <UpsampleDialog open={Boolean(upJob)} input={upJob?.input ?? null} modelId={upModel} modelName={upName}
+          onClose={() => setUpJob(null)}
+          onOriginal={() => { const j = upJob; setUpJob(null); if (j) void draw(j.params); }}
+          onUse={(text) => { const j = upJob; setUpJob(null); if (j) void draw({ ...j.params, prompt: text }); }} />
         {!studio && (
           <Card className="p-4 text-xs text-ink border-[#FFB547]/30 bg-[#FFB547]/[0.06]">You are viewing the page in a browser. Image generation runs only in the desktop app: start it with <code className="text-accent">npm run electron:dev</code>.</Card>
         )}

@@ -16,7 +16,7 @@ const Info: React.FC<{ summary: string; children: React.ReactNode }> = ({ summar
 
 /** Chat models as cards, the same style as the image models: models ready to use first, then recommended downloads. Used on the Models page. */
 export const ChatModelGrid: React.FC<{ ready: ChatModelReady[]; recommended: ChatModelRecommended[]; progress: Record<string, TransferProgress>; refresh: () => Promise<void> }> = ({ ready, recommended, progress, refresh }) => {
-  const { toast, setPage } = useStudio();
+  const { toast, setPage, settings, patchSettings } = useStudio();
   if (!studio) return null;
   const api = studio.chat;
   const download = async (id: string) => { const r = await api.modelDownload(id); await refresh(); if (!r.ok && !r.paused && r.error) toast(r.error, 'error'); };
@@ -50,6 +50,7 @@ export const ChatModelGrid: React.FC<{ ready: ChatModelReady[]; recommended: Cha
               </Info>
               <div className="flex gap-2 mt-auto pt-1">
                 <Button size="sm" variant="primary" onClick={() => setPage('prompt')}>Use in Prompt</Button>
+                <Button size="sm" data-testid="use-as-upsampler" aria-pressed={settings?.upsamplerModelId === m.id} onClick={async () => { const on = settings?.upsamplerModelId === m.id; await patchSettings({ upsamplerModelId: on ? '' : m.id }); toast(on ? 'Prompt upsampler cleared.' : `${m.name} is now the prompt upsampler (Create tab switch).`, 'info'); }}>{settings?.upsamplerModelId === m.id ? 'Prompt upsampler ✓' : 'Use as prompt upsampler'}</Button>
                 {m.source === 'local' && <Button size="sm" variant="danger" onClick={async () => { await api.modelRemoveLocal(m.id); await refresh(); }}>Forget</Button>}
                 {m.source === 'download' && <Button size="sm" variant="danger" onClick={async () => { if (window.confirm(`Delete ${m.name} from your computer? You can download it again later.`)) { await api.modelRemove(m.id); await refresh(); } }}>Delete</Button>}
               </div>

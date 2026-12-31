@@ -29,6 +29,8 @@ export interface ChatApi {
   modelDownload(id: string): Promise<{ ok: boolean; error?: string; paused?: boolean }>; modelPause(id: string): Promise<boolean>; modelRemove(id: string): Promise<boolean>;
   modelLocate(): Promise<{ ok: boolean; id?: string; error?: string; canceled?: boolean }>; modelRemoveLocal(id: string): Promise<boolean>;
   load(modelId: string): Promise<{ ok: boolean; error?: string; code?: string; runtime?: ChatRuntime }>; unload(): Promise<{ ok: boolean; runtime: ChatRuntime }>; runtime(): Promise<ChatRuntime>;
+  /** Expands a short prompt with the chat model chosen as prompt upsampler (t2i, or i2i when pictures are given). */
+  upsample(req: { reqId?: string; modelId?: string; prompt: string; images?: string[]; width?: number; height?: number }): Promise<{ ok: boolean; text?: string; mode?: 't2i' | 'i2i'; error?: string; aborted?: boolean }>;
   complete(req: ChatCompleteReq): Promise<ChatCompleteRes & { code?: string }>; cancel(reqId: string): Promise<boolean>; freeVram(): Promise<{ ok: boolean; error?: string }>;
   sessionsList(q?: string): Promise<ChatSessionSummary[]>; sessionsGet(id: string): Promise<ChatSession | null>; sessionsSave(s: ChatSession): Promise<ChatSessionSummary | { ok: false; error: string }>;
   sessionsRemove(id: string): Promise<boolean>; sessionsExport(id: string): Promise<{ ok: boolean; file?: string; error?: string; canceled?: boolean }>;

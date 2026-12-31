@@ -1,0 +1,2 @@
+
+FLUX.3 Klein prompt upsampler system prompts (electron/data/flux-pup-system-prompts.json): Black Forest Labs, Apache License 2.0, https://huggingface.co/black-forest-labs/flux-3-image-klein-pup
